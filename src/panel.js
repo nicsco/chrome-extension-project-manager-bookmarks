@@ -62,7 +62,7 @@ async function loadProjects(selectProjectId = null) {
         }
 
         const li = document.createElement("li");
-        li.className = `project-${meta.status || 'active'} fade-in`;
+        li.className = `project-${meta.status || 'active'}`;
         li.textContent = parsed.name;
         li.dataset.projectId = parsed.id;
         li.dataset.bookmarkId = child.id;
@@ -78,8 +78,6 @@ async function loadProjects(selectProjectId = null) {
           currentProject = { id: parsed.id, bookmarkId: child.id, name: parsed.name };
           renderProjectDetails(currentProject);
         }
-
-        setTimeout(() => li.classList.remove('fade-in'), 500);
       }
     });
   });
