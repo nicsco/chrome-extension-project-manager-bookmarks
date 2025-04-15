@@ -1,0 +1,27 @@
+{
+  "manifest_version": 3,
+  "name": "Project Bookmarks Manager",
+  "version": "1.0",
+  "description": "Organize and manage project bookmarks with notes and structure.",
+  "minimum_chrome_version": "116",
+  "permissions": ["bookmarks", "storage", "sidePanel"],
+  "action": {
+    "default_icon": {
+      "16": "icons/icon16.png",
+      "48": "icons/icon48.png",
+      "128": "icons/icon128.png"
+    },
+    "default_title": "Project Bookmarks"
+  },
+  "background": {
+    "service_worker": "background.js"
+  },
+  "side_panel": {
+    "default_path": "panel.html"
+  },
+  "icons": {
+    "16": "icons/icon16.png",
+    "48": "icons/icon48.png",
+    "128": "icons/icon128.png"
+  }
+}
