@@ -177,20 +177,31 @@ function renderProjectDetails(project) {
       box.appendChild(header);
 
       chrome.bookmarks.getChildren(res.id, (bookmarks) => {
-        const divBookmarks = document.createElement("div");
-        divBookmarks.className = "resouce-bookmarks"
+
+        const bookmarksContainer = document.createElement("div");
+        bookmarksContainer.className = "bookmarks-container";
+        
         bookmarks.forEach((bm) => {
-          const divBook = document.createElement("div");
-          const faIcon = document.createElement("i")
-          faIcon.className = bookmarkIconClass(bm.url)
-          divBook.append(faIcon)
+          const bookmarkDiv = document.createElement("div");
+          bookmarkDiv.className = "bookmark-item";
+
+          // Create the icon element
+          const icon = document.createElement("i");
+          icon.className = getIconClass(bm.url);
+
+          // Create the link
           const link = document.createElement("a");
           link.href = bm.url;
           link.textContent = bm.title;
           link.target = "_blank";
-          divBook.appendChild(link);
-          divBookmarks.appendChild(divBook);
+        
+          // Append icon and link to the container
+          bookmarkDiv.appendChild(icon);
+          bookmarkDiv.appendChild(link);
+          bookmarksContainer.appendChild(bookmarkDiv);
         });
+        
+        box.appendChild(bookmarksContainer);
         box.appendChild(divBookmarks);
       });
 
@@ -199,19 +210,15 @@ function renderProjectDetails(project) {
   });
 }
 
-function bookmarkIconClass(url) {
-  switch (true) {
-    case url.includes("docs.google.com/document"):
-      return 'fa fa-file-text';
-    case url.includes("docs.google.com/presentation"):
-      return 'fa fa-desktop';
-    case url.includes("g3doc.corp.google.com"):
-      return 'fa fa-book';
-    case url.includes("buganizer.corp.google.com"):
-      return 'fa fa-bug';
-    default:
-      return "fa fa-link"
-  }
+function getIconClass(url) {
+  if (!url) return "fa fa-link";
+
+  if (url.includes("docs.google.com/document")) return "fa fa-file-text";
+  if (url.includes("docs.google.com/presentation")) return "fa fa-desktop";
+  if (url.includes("g3doc.corp.google.com")) return "fa fa-book";
+  if (url.includes("buganizer.corp.google.com")) return "fa fa-bug";
+
+  return "fa fa-link"; // Default icon
 }
 
 // Helper to make an element editable
