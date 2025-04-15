@@ -161,3 +161,19 @@ body {
 .clickable:hover {
   background-color: #f0f0f0;
 }
+
+.open-all-btn, #add-resource-btn {
+  display: inline-block;
+  margin-top: 10px;
+  padding: 6px 10px;
+  background-color: #007bff;
+  color: white;
+  border: none;
+  border-radius: 4px;
+  cursor: pointer;
+  font-size: 0.85em;
+}
+
+.open-all-btn:hover, #add-resource-btn:hover {
+  background-color: #0056b3;
+}

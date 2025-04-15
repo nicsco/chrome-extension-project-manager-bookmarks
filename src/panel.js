@@ -159,8 +159,8 @@ function renderProjectDetails(project) {
 
     // Resources
     resources.forEach((res) => {
-      const box = document.createElement("div");
-      box.className = "resource";
+      const resourceBlock = document.createElement("div");
+      resourceBlock.className = "resource";
 
       const header = document.createElement("h4");
       header.textContent = res.title;
@@ -172,7 +172,7 @@ function renderProjectDetails(project) {
         })
       );
 
-      box.appendChild(header);
+      resourceBlock.appendChild(header);
 
       chrome.bookmarks.getChildren(res.id, (bookmarks) => {
 
@@ -198,14 +198,41 @@ function renderProjectDetails(project) {
           bookmarkDiv.appendChild(link);
           bookmarksContainer.appendChild(bookmarkDiv);
         });
-        
-        box.appendChild(bookmarksContainer);
-        box.appendChild(divBookmarks);
+
+        const openAllBtn = document.createElement('button');
+        openAllBtn.textContent = 'Open All';
+        openAllBtn.className = 'open-all-btn';
+        openAllBtn.addEventListener('click', () => {
+          resource.bookmarks.forEach(bm => {
+            if (bm.url) {
+              chrome.windows.create({ url: bm.url, focused: false });
+            }
+          });
+        });
+        resourceBlock.appendChild(openAllBtn);
+      
+        resourceBlock.appendChild(bookmarksContainer);
+        resourceBlock.appendChild(divBookmarks);
       });
 
-      container.appendChild(box);
+      container.appendChild(resourceBlock);
     });
   });
+
+  const addResourceBtn = document.createElement('button');
+  addResourceBtn.textContent = 'Add Resource';
+  addResourceBtn.id = 'add-resource-btn';
+  addResourceBtn.addEventListener('click', async () => {
+    if (!selectedProjectId) return;
+
+    const newResource = await chrome.bookmarks.create({
+      parentId: selectedProjectId,
+      title: 'New Resource'
+    });
+
+    loadProjectDetails(selectedProjectId); // reload right pane
+  });
+  document.getElementById('right-pane').appendChild(addResourceBtn);
 }
 
 function getIconClass(url) {
