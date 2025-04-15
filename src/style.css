@@ -122,6 +122,31 @@ body {
   margin: 0 0 5px;
 }
 
+.resouce-bookmarks {
+  display: flex;
+  flex-direction: column;
+}
+
+.resouce-bookmarks div {
+  padding: 6px 10px;
+  margin-bottom: 4px;
+  border-radius: 4px;
+  cursor: pointer;
+}
+
+.resouce-bookmarks div:hover {
+  background-color: #f0f0f0;
+}
+
+.resouce-bookmarks div i {
+  margin: 0 10px;
+}
+
+.resouce-bookmarks div a {
+  color: #000;
+  text-decoration: none;
+}
+
 /* Clickable fields styling */
 .clickable {
   cursor: pointer;

@@ -177,22 +177,41 @@ function renderProjectDetails(project) {
       box.appendChild(header);
 
       chrome.bookmarks.getChildren(res.id, (bookmarks) => {
-        const ul = document.createElement("ul");
+        const divBookmarks = document.createElement("div");
+        divBookmarks.className = "resouce-bookmarks"
         bookmarks.forEach((bm) => {
-          const li = document.createElement("li");
+          const divBook = document.createElement("div");
+          const faIcon = document.createElement("i")
+          faIcon.className = bookmarkIconClass(bm.url)
+          divBook.append(faIcon)
           const link = document.createElement("a");
           link.href = bm.url;
           link.textContent = bm.title;
           link.target = "_blank";
-          li.appendChild(link);
-          ul.appendChild(li);
+          divBook.appendChild(link);
+          divBookmarks.appendChild(divBook);
         });
-        box.appendChild(ul);
+        box.appendChild(divBookmarks);
       });
 
       container.appendChild(box);
     });
   });
+}
+
+function bookmarkIconClass(url) {
+  switch (true) {
+    case url.includes("docs.google.com/document"):
+      return 'fa fa-file-text';
+    case url.includes("docs.google.com/presentation"):
+      return 'fa fa-desktop';
+    case url.includes("g3doc.corp.google.com"):
+      return 'fa fa-book';
+    case url.includes("buganizer.corp.google.com"):
+      return 'fa fa-bug';
+    default:
+      return "fa fa-link"
+  }
 }
 
 // Helper to make an element editable
