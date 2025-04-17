@@ -83,6 +83,22 @@ async function loadProjects(selectProjectId = null) {
       await renderProjectDetails(currentProject);
     });
 
+    const deleteIcon = document.createElement("i");
+    deleteIcon.className = "fa fa-trash-o delete-icon";
+    deleteIcon.title = "Delete Project";
+
+    deleteIcon.addEventListener("click", async (e) => {
+      e.stopPropagation(); // prevent triggering project selection
+      if (confirm("Delete this project and all its resources?")) {
+        await chrome.bookmarks.removeTree(child.id);
+        await loadProjects();
+        document.getElementById("project-details").innerHTML = ""; // clear right pane
+      }
+    });
+
+    li.appendChild(deleteIcon);
+
+
     list.appendChild(li);
 
     if (parsed.id == selectProjectId) {
@@ -214,6 +230,19 @@ async function makeResourceBlock(resource, project) {
   header.appendChild(openAllBtn);
   resourceBlock.appendChild(header)
   resourceBlock.appendChild(bookmarksContainer);
+
+  const deleteIcon = document.createElement("i");
+  deleteIcon.className = "fa fa-trash-o delete-icon";
+  deleteIcon.title = "Delete Resource";
+
+  deleteIcon.addEventListener("click", async () => {
+    if (confirm("Delete this resource and all its bookmarks?")) {
+      await chrome.bookmarks.removeTree(resource.id);
+      await renderProjectDetails(project);
+    }
+  });
+
+  resourceBlock.appendChild(deleteIcon);
 
   return resourceBlock;
 }
