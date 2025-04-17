@@ -175,16 +175,19 @@ async function makeResourceBlock(resource, project) {
   const resourceBlock = document.createElement("div");
   resourceBlock.className = "resource";
 
-  const header = document.createElement("h4");
-  header.textContent = resource.title;
-  header.className = "clickable";
-  header.addEventListener("click", () =>
-    makeEditable(header, resource.title, async (val) => {
+  const header = document.createElement("div");
+  header.className = "resource-header";
+
+  const resourceTitle = document.createElement("h4");
+  resourceTitle.textContent = resource.title;
+  resourceTitle.className = "clickable";
+  resourceTitle.addEventListener("click", () =>
+    makeEditable(resourceTitle, resource.title, async (val) => {
       await chrome.bookmarks.update(resource.id, { title: val });
       await renderProjectDetails(project);
     })
   );
-  resourceBlock.appendChild(header);
+  header.appendChild(resourceTitle);
 
   const bookmarks = await new Promise((resolve) => {
     chrome.bookmarks.getChildren(resource.id, resolve);
@@ -198,9 +201,9 @@ async function makeResourceBlock(resource, project) {
     bookmarksContainer.appendChild(bookmarkDiv);
   });
 
-  const openAllBtn = document.createElement("button");
-  openAllBtn.textContent = "Open All";
-  openAllBtn.className = "open-all-btn";
+  const openAllBtn = document.createElement("i");
+  openAllBtn.title = "Open all bookmarks in new window";
+  openAllBtn.className = "open-all-btn fa fa-external-link";
   openAllBtn.addEventListener("click", () => {
     const urls = bookmarks.filter(bm => bm.url).map(bm => bm.url);
     if (urls.length) {
@@ -208,7 +211,8 @@ async function makeResourceBlock(resource, project) {
     }
   });
 
-  resourceBlock.appendChild(openAllBtn);
+  header.appendChild(openAllBtn);
+  resourceBlock.appendChild(header)
   resourceBlock.appendChild(bookmarksContainer);
 
   return resourceBlock;

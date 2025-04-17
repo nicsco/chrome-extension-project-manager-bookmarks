@@ -119,6 +119,7 @@ body {
 }
 
 .resource h4 {
+  flex-grow: 1;
   margin: 0 0 5px;
 }
 
@@ -162,7 +163,19 @@ body {
   background-color: #f0f0f0;
 }
 
-.open-all-btn,
+.resource-header {
+  display: flex;
+  flex-direction: row;
+}
+
+.open-all-btn {
+  cursor: pointer;
+}
+
+.open-all-btn:hover {
+  color: #007acc;
+}
+
 #add-resource-btn {
   display: inline-block;
   margin-top: 10px;
@@ -175,7 +188,6 @@ body {
   font-size: 0.85em;
 }
 
-.open-all-btn:hover,
 #add-resource-btn:hover {
   background-color: #0056b3;
 }
