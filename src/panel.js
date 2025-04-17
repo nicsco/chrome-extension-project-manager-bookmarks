@@ -184,7 +184,7 @@ function renderProjectDetails(project) {
 
         const bookmarksContainer = document.createElement("div");
         bookmarksContainer.className = "bookmarks-container";
-        
+
         bookmarks.forEach((bm) => {
           const bookmarkDiv = document.createElement("div");
           bookmarkDiv.className = "bookmark-item";
@@ -198,7 +198,7 @@ function renderProjectDetails(project) {
           link.href = bm.url;
           link.textContent = bm.title;
           link.target = "_blank";
-        
+
           // Append icon and link to the container
           bookmarkDiv.appendChild(icon);
           bookmarkDiv.appendChild(link);
@@ -212,35 +212,48 @@ function renderProjectDetails(project) {
           const urls = bookmarks
             .filter(bm => bm.url)
             .map(bm => bm.url);
-        
+
           if (urls.length > 0) {
             chrome.windows.create({ url: urls, focused: true });
           }
-        });        
+        });
         resourceBlock.appendChild(openAllBtn);
-      
+
         resourceBlock.appendChild(bookmarksContainer);
       });
 
       container.appendChild(resourceBlock);
     });
+    container.appendChild(makeResourceButton(project));
   });
+}
 
-  const addResourceBtn = document.createElement('button');
-  addResourceBtn.textContent = 'Add Resource';
-  addResourceBtn.id = 'add-resource-btn';
-  addResourceBtn.addEventListener('click', async () => {
-    if (!currentProject?.bookmarkId) return;
+function makeResourceButton(project) {
+  const addResourceBlock = document.createElement('div');
+  addResourceBlock.className = 'add-resource-block';
 
-    const newResource = await chrome.bookmarks.create({
-      parentId: currentProject.bookmarkId,
+  const icon = document.createElement('i');
+  icon.className = 'fa fa-plus'; // or fallback: icon.textContent = '+';
+
+  const label = document.createElement('span');
+  label.textContent = 'Add Resource';
+
+  addResourceBlock.appendChild(icon);
+  addResourceBlock.appendChild(label);
+
+  addResourceBlock.addEventListener('click', async () => {
+    if (!project?.bookmarkId) return;
+    await chrome.bookmarks.create({
+      parentId: project.bookmarkId,
       title: 'New Resource'
     });
-    
-    renderProjectDetails(currentProject); // reload right pane    
+    renderProjectDetails(project);
   });
-  document.getElementById('right-pane').appendChild(addResourceBtn);
+
+  return addResourceBlock;
 }
+
+
 
 function getIconClass(url) {
   if (!url) return "fa fa-link";

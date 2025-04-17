@@ -162,7 +162,8 @@ body {
   background-color: #f0f0f0;
 }
 
-.open-all-btn, #add-resource-btn {
+.open-all-btn,
+#add-resource-btn {
   display: inline-block;
   margin-top: 10px;
   padding: 6px 10px;
@@ -174,6 +175,29 @@ body {
   font-size: 0.85em;
 }
 
-.open-all-btn:hover, #add-resource-btn:hover {
+.open-all-btn:hover,
+#add-resource-btn:hover {
   background-color: #0056b3;
+}
+
+.add-resource-block {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px;
+  border: 2px dashed #bbb;
+  border-radius: 6px;
+  background-color: #f3f3f3;
+  cursor: pointer;
+  transition: background-color 0.2s;
+  margin-top: 10px;
+}
+
+.add-resource-block:hover {
+  background-color: #eaeaea;
+}
+
+.add-resource-block i {
+  color: #555;
+  font-size: 1.1em;
 }
