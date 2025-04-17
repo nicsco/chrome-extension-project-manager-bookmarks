@@ -1,4 +1,10 @@
 const PROJECTS_FOLDER_NAME = "MyProjects";
+const DEFAULT_PROJECT_META = {
+  status: "active",
+  note: "default note",
+};
+const PROJECT_STATUSES = ["active", "completed", "paused", "abandoned"];
+
 let currentProject = null;
 let showHiddenProjects = true;
 
@@ -93,7 +99,7 @@ async function createNewProject() {
   return new Promise((resolve) => {
     chrome.bookmarks.create({ parentId: rootId, title: fullName }, async (projectFolder) => {
       const resource = await chrome.bookmarks.create({ parentId: projectFolder.id, title: "Resource" });
-      await saveProjectMeta(id, { status: "active", note: "default note" });
+      await saveProjectMeta(id, DEFAULT_PROJECT_META);
       resolve({ id, bookmarkId: projectFolder.id, name });
     });
   });
@@ -125,7 +131,7 @@ function renderProjectDetails(project) {
     status.className = "clickable";
     status.addEventListener("click", () => {
       const select = document.createElement("select");
-      ["active", "completed", "paused", "abandoned"].forEach(s => {
+      PROJECT_STATUSES.forEach(s => {
         const opt = document.createElement("option");
         opt.value = s;
         opt.textContent = s;
@@ -203,7 +209,7 @@ function renderProjectDetails(project) {
         openAllBtn.textContent = 'Open All';
         openAllBtn.className = 'open-all-btn';
         openAllBtn.addEventListener('click', () => {
-          resource.bookmarks.forEach(bm => {
+          bookmarks.forEach(bm => {
             if (bm.url) {
               chrome.windows.create({ url: bm.url, focused: false });
             }
@@ -212,7 +218,6 @@ function renderProjectDetails(project) {
         resourceBlock.appendChild(openAllBtn);
       
         resourceBlock.appendChild(bookmarksContainer);
-        resourceBlock.appendChild(divBookmarks);
       });
 
       container.appendChild(resourceBlock);
@@ -223,14 +228,14 @@ function renderProjectDetails(project) {
   addResourceBtn.textContent = 'Add Resource';
   addResourceBtn.id = 'add-resource-btn';
   addResourceBtn.addEventListener('click', async () => {
-    if (!selectedProjectId) return;
+    if (!currentProject?.bookmarkId) return;
 
     const newResource = await chrome.bookmarks.create({
-      parentId: selectedProjectId,
+      parentId: currentProject.bookmarkId,
       title: 'New Resource'
     });
-
-    loadProjectDetails(selectedProjectId); // reload right pane
+    
+    renderProjectDetails(currentProject); // reload right pane    
   });
   document.getElementById('right-pane').appendChild(addResourceBtn);
 }
