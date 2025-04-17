@@ -1,4 +1,4 @@
-const PROJECTS_FOLDER_NAME = "Projects";
+const PROJECTS_FOLDER_NAME = "MyProjects";
 let currentProject = null;
 let showHiddenProjects = true;
 
