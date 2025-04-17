@@ -194,19 +194,7 @@ async function makeResourceBlock(resource, project) {
   bookmarksContainer.className = "bookmarks-container";
 
   bookmarks.forEach((bm) => {
-    const bookmarkDiv = document.createElement("div");
-    bookmarkDiv.className = "bookmark-item";
-
-    const icon = document.createElement("i");
-    icon.className = getIconClass(bm.url);
-
-    const link = document.createElement("a");
-    link.href = bm.url;
-    link.textContent = bm.title;
-    link.target = "_blank";
-
-    bookmarkDiv.appendChild(icon);
-    bookmarkDiv.appendChild(link);
+    const bookmarkDiv = makeBookmarkDiv(bm);
     bookmarksContainer.appendChild(bookmarkDiv);
   });
 
@@ -224,6 +212,24 @@ async function makeResourceBlock(resource, project) {
   resourceBlock.appendChild(bookmarksContainer);
 
   return resourceBlock;
+}
+
+function makeBookmarkDiv(bookmark) {
+  const bookmarkDiv = document.createElement("div");
+  bookmarkDiv.className = "bookmark-item";
+
+  const icon = document.createElement("i");
+  icon.className = getIconClass(bookmark.url);
+
+  const link = document.createElement("a");
+  link.href = bookmark.url;
+  link.textContent = bookmark.title;
+  link.target = "_blank";
+
+  bookmarkDiv.appendChild(icon);
+  bookmarkDiv.appendChild(link);
+
+  return bookmarkDiv;
 }
 
 function makeResourceButton(project) {
