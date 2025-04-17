@@ -209,12 +209,14 @@ function renderProjectDetails(project) {
         openAllBtn.textContent = 'Open All';
         openAllBtn.className = 'open-all-btn';
         openAllBtn.addEventListener('click', () => {
-          bookmarks.forEach(bm => {
-            if (bm.url) {
-              chrome.windows.create({ url: bm.url, focused: false });
-            }
-          });
-        });
+          const urls = bookmarks
+            .filter(bm => bm.url)
+            .map(bm => bm.url);
+        
+          if (urls.length > 0) {
+            chrome.windows.create({ url: urls, focused: true });
+          }
+        });        
         resourceBlock.appendChild(openAllBtn);
       
         resourceBlock.appendChild(bookmarksContainer);
