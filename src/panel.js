@@ -83,22 +83,6 @@ async function loadProjects(selectProjectId = null) {
       await renderProjectDetails(currentProject);
     });
 
-    const deleteIcon = document.createElement("i");
-    deleteIcon.className = "fa fa-trash-o delete-icon";
-    deleteIcon.title = "Delete Project";
-
-    deleteIcon.addEventListener("click", async (e) => {
-      e.stopPropagation(); // prevent triggering project selection
-      if (confirm("Delete this project and all its resources?")) {
-        await chrome.bookmarks.removeTree(child.id);
-        await loadProjects();
-        document.getElementById("project-details").innerHTML = ""; // clear right pane
-      }
-    });
-
-    li.appendChild(deleteIcon);
-
-
     list.appendChild(li);
 
     if (parsed.id == selectProjectId) {
@@ -185,6 +169,7 @@ async function renderProjectDetails(project) {
   }
 
   container.appendChild(makeResourceButton(project));
+  container.appendChild(makeProjectDeleteIcon(project));
 }
 
 async function makeResourceBlock(resource, project) {
@@ -368,5 +353,24 @@ function makeResourceIconDeleteResource(resource, project) {
     await chrome.bookmarks.removeTree(resource.id);
     await renderProjectDetails(project);
   });
+  return icon;
+}
+
+function makeProjectDeleteIcon(project) {
+  const icon = document.createElement("i");
+  icon.title = "Delete this project";
+  icon.className = "fa fa-trash-o project-delete-icon";
+
+  icon.addEventListener("click", async () => {
+    const confirmed = confirm(`Are you sure you want to delete the project "${project.name}"?`);
+    if (!confirmed) return;
+
+    await chrome.bookmarks.removeTree(project.bookmarkId);
+    await loadProjects();
+    const container = document.getElementById("project-details");
+    container.innerHTML = "";
+    currentProject = null;
+  });
+
   return icon;
 }

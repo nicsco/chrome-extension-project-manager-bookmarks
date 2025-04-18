@@ -211,39 +211,6 @@ body {
   font-size: 1.1em;
 }
 
-
-/* Common delete icon base */
-.delete-icon {
-  color: #888;
-  cursor: pointer;
-  font-size: 14px;
-  transition: color 0.2s ease;
-}
-
-.delete-icon:hover {
-  color: #c00;
-}
-
-/* Specific to resource blocks */
-.resource .delete-icon {
-  /* position: absolute; */
-  bottom: 5px;
-  right: 10px;
-}
-
-/* Specific to project list items */
-.project-list li .delete-icon {
-  position: relative;
-  float: right;
-  margin-left: 8px;
-  color: #aaa;
-  font-size: 13px;
-}
-
-.project-list li .delete-icon:hover {
-  color: #e00;
-}
-
 .resource-delete-container {
   display: flex;
   justify-content: flex-end;
@@ -256,4 +223,17 @@ body {
 
 .resource-delete-icon:hover {
   color: #e00;
+}
+
+.project-delete-icon {
+  cursor: pointer;
+  position: absolute;
+  bottom: 10px;
+  right: 10px;
+  font-size: 18px;
+}
+
+.project-delete-icon:hover {
+  color: #e00;
+  opacity: 0.7;
 }
