@@ -217,33 +217,16 @@ async function makeResourceBlock(resource, project) {
     bookmarksContainer.appendChild(bookmarkDiv);
   });
 
-  const openAllBtn = document.createElement("i");
-  openAllBtn.title = "Open all bookmarks in new window";
-  openAllBtn.className = "open-all-btn fa fa-external-link";
-  openAllBtn.addEventListener("click", () => {
-    const urls = bookmarks.filter(bm => bm.url).map(bm => bm.url);
-    if (urls.length) {
-      chrome.windows.create({ url: urls, focused: true });
-    }
-  });
+  header.appendChild(makeResourceIconAddBookmark(resource, project))
+  header.appendChild(makeResourceIconOpenAll(resource));
 
-  header.appendChild(openAllBtn);
-  resourceBlock.appendChild(header)
+  const deleteContainer = document.createElement("div");
+  deleteContainer.className = "resource-delete-container";
+  deleteContainer.appendChild(makeResourceIconDeleteResource(resource, project));
+
+  resourceBlock.appendChild(header);
   resourceBlock.appendChild(bookmarksContainer);
-
-  const deleteIcon = document.createElement("i");
-  deleteIcon.className = "fa fa-trash-o delete-icon";
-  deleteIcon.title = "Delete Resource";
-
-  deleteIcon.addEventListener("click", async () => {
-    if (confirm("Delete this resource and all its bookmarks?")) {
-      await chrome.bookmarks.removeTree(resource.id);
-      await renderProjectDetails(project);
-    }
-  });
-
-  resourceBlock.appendChild(deleteIcon);
-
+  resourceBlock.appendChild(deleteContainer);
   return resourceBlock;
 }
 
@@ -339,4 +322,51 @@ function saveProjectMeta(id, data) {
   return new Promise((resolve) => {
     chrome.storage.sync.set({ [id]: data }, resolve);
   });
+}
+
+function makeResourceIconOpenAll(resource) {
+  const icon = document.createElement("i");
+  icon.title = "Open all bookmarks";
+  icon.className = "fa fa-external-link open-all-btn";
+  icon.addEventListener("click", () => {
+    chrome.bookmarks.getChildren(resource.id, (bookmarks) => {
+      const urls = bookmarks.filter(bm => bm.url).map(bm => bm.url);
+      if (urls.length) {
+        chrome.windows.create({ url: urls, focused: true });
+      }
+    });
+  });
+  return icon;
+}
+
+function makeResourceIconAddBookmark(resource, project) {
+  const icon = document.createElement("i");
+  icon.title = "Add current page as bookmark";
+  icon.className = "fa fa-star-o open-all-btn";
+  icon.addEventListener("click", () => {
+    chrome.tabs.query({ active: true, currentWindow: true }, (tabs) => {
+      const tab = tabs[0];
+      if (tab && tab.url && tab.title) {
+        chrome.bookmarks.create({
+          parentId: resource.id,
+          title: tab.title,
+          url: tab.url
+        }, () => {
+          renderProjectDetails(project);
+        });
+      }
+    });
+  });
+  return icon;
+}
+
+function makeResourceIconDeleteResource(resource, project) {
+  const icon = document.createElement("i");
+  icon.title = "Delete this resource";
+  icon.className = "fa fa-trash-o resource-delete-icon";
+  icon.addEventListener("click", async () => {
+    await chrome.bookmarks.removeTree(resource.id);
+    await renderProjectDetails(project);
+  });
+  return icon;
 }

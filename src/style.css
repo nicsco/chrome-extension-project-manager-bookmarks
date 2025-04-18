@@ -243,3 +243,17 @@ body {
 .project-list li .delete-icon:hover {
   color: #e00;
 }
+
+.resource-delete-container {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 5px;
+}
+
+.resource-delete-icon {
+  cursor: pointer;
+}
+
+.resource-delete-icon:hover {
+  color: #e00;
+}
