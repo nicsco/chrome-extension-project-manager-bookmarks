@@ -350,6 +350,9 @@ function makeResourceIconDeleteResource(resource, project) {
   icon.title = "Delete this resource";
   icon.className = "fa fa-trash-o resource-delete-icon";
   icon.addEventListener("click", async () => {
+    const confirmed = confirm(`Are you sure you want to delete the resource group "${resource.title}"?`);
+    if (!confirmed) return;
+
     await chrome.bookmarks.removeTree(resource.id);
     await renderProjectDetails(project);
   });
