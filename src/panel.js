@@ -206,16 +206,28 @@ function makeBookmarkDiv(bookmark) {
   const icon = document.createElement("i");
   icon.className = getIconClass(bookmark.url);
 
-  const link = document.createElement("a");
-  link.href = bookmark.url;
-  link.textContent = bookmark.title;
-  link.target = "_blank";
+  const textContainer = document.createElement("div");
+  textContainer.className = "bookmark-text-container";
+
+  const titleLink = document.createElement("a");
+  titleLink.href = bookmark.url;
+  titleLink.textContent = bookmark.title;
+  titleLink.target = "_blank";
+  titleLink.className = "bookmark-title";
+
+  const urlText = document.createElement("div");
+  urlText.textContent = bookmark.url;
+  urlText.className = "bookmark-url";
+
+  textContainer.appendChild(titleLink);
+  textContainer.appendChild(urlText);
 
   bookmarkDiv.appendChild(icon);
-  bookmarkDiv.appendChild(link);
+  bookmarkDiv.appendChild(textContainer);
 
   return bookmarkDiv;
 }
+
 
 // Button to add resources to a project
 function makeResourceButton(project) {

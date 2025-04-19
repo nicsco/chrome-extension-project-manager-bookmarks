@@ -237,3 +237,37 @@ body {
   color: #e00;
   opacity: 0.7;
 }
+
+
+.bookmark-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.bookmark-item i {
+  font-size: 18px;
+  margin-top: 4px;
+}
+
+.bookmark-text-container {
+  display: flex;
+  flex-direction: column;
+}
+
+.bookmark-title {
+  font-weight: bold;
+  color: #0077cc;
+  text-decoration: none;
+}
+
+.bookmark-title:hover {
+  text-decoration: underline;
+}
+
+.bookmark-url {
+  font-size: 12px;
+  color: #888;
+  word-break: break-all;
+}
