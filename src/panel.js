@@ -237,7 +237,7 @@ function makeBookmarkDiv(bookmark) {
   });
 
   const deleteIcon = document.createElement("i");
-  deleteIcon.className = "fa fa-trash bookmark-delete-icon";
+  deleteIcon.className = "fa fa-trash-o bookmark-delete-icon";
   deleteIcon.title = "Delete bookmark";
   deleteIcon.addEventListener("click", async () => {
     const confirmed = confirm(`Delete bookmark "${bookmark.title}"?`);
