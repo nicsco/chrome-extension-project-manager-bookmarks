@@ -6,8 +6,9 @@
   "minimum_chrome_version": "116",
   "permissions": [
     "bookmarks",
+    "sidePanel",
     "storage",
-    "sidePanel"
+    "tabs"
   ],
   "action": {
     "default_icon": {
