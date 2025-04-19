@@ -150,13 +150,9 @@ body {
   margin: 0 0 5px;
 }
 
-.open-all-btn {
+.resource-header i {
   cursor: pointer;
-}
-
-.open-all-btn:hover,
-#add-resource-btn:hover {
-  background-color: #0056b3;
+  margin-left: 4px;
 }
 
 #add-resource-btn {
