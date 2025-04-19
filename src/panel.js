@@ -25,6 +25,7 @@ document.addEventListener("DOMContentLoaded", async () => {
   });
 });
 
+// Ensure the Projects Folder exists in bookmarks
 function ensureProjectsFolderExists() {
   return new Promise((resolve) => {
     chrome.bookmarks.search({ title: PROJECTS_FOLDER_NAME }, (results) => {
@@ -39,74 +40,55 @@ function ensureProjectsFolderExists() {
   });
 }
 
-function generateProjectId() {
-  return Date.now();
-}
-
-function parseProjectName(fullName) {
-  const match = fullName.match(/^(\d+)\s*-\s*(.+)$/);
-  return match ? { id: match[1], name: match[2] } : null;
-}
-
+// Load all projects (bookmarks under Projects Folder)
 async function loadProjects(selectProjectId = null) {
   const list = document.getElementById("project-list");
   list.innerHTML = "";
 
-  const results = await new Promise((resolve) => {
-    chrome.bookmarks.search({ title: PROJECTS_FOLDER_NAME }, resolve);
-  });
-
-  const root = results.find(b => b.title === PROJECTS_FOLDER_NAME && !b.url);
-  if (!root) return;
-
+  const rootId = await ensureProjectsFolderExists();
   const children = await new Promise((resolve) => {
-    chrome.bookmarks.getChildren(root.id, resolve);
+    chrome.bookmarks.getChildren(rootId, resolve);
   });
 
   for (const child of children) {
-    const parsed = parseProjectName(child.title);
-    if (!parsed) continue;
-
-    const meta = await getProjectMeta(parsed.id);
-    if (!showHiddenProjects && (meta.status === "completed" || meta.status === "paused")) {
-      continue;
-    }
+    const meta = await getProjectMeta(child.id);
+    if (!showHiddenProjects && (meta.status === "completed" || meta.status === "paused")) continue;
 
     const li = document.createElement("li");
     li.className = `project-${meta.status || 'active'}`;
-    li.textContent = parsed.name;
-    li.dataset.projectId = parsed.id;
+    li.textContent = child.title;
+    li.dataset.projectId = child.id;
     li.dataset.bookmarkId = child.id;
 
     li.addEventListener("click", async () => {
-      currentProject = { id: parsed.id, bookmarkId: child.id, name: parsed.name };
+      currentProject = { id: child.id, bookmarkId: child.id, name: child.title };
       await renderProjectDetails(currentProject);
     });
 
     list.appendChild(li);
 
-    if (parsed.id == selectProjectId) {
-      currentProject = { id: parsed.id, bookmarkId: child.id, name: parsed.name };
+    if (selectProjectId && child.id === selectProjectId) {
+      currentProject = { id: child.id, bookmarkId: child.id, name: child.title };
       await renderProjectDetails(currentProject);
     }
   }
 }
 
+// Create a new project folder in bookmarks
 async function createNewProject() {
-  const id = generateProjectId();
   const name = "New Project";
-  const fullName = `${id} - ${name}`;
   const rootId = await ensureProjectsFolderExists();
 
   return new Promise((resolve) => {
-    chrome.bookmarks.create({ parentId: rootId, title: fullName }, async (projectFolder) => {
+    chrome.bookmarks.create({ parentId: rootId, title: name }, async (projectFolder) => {
       await chrome.bookmarks.create({ parentId: projectFolder.id, title: "Resource" });
-      await saveProjectMeta(id, DEFAULT_PROJECT_META);
-      resolve({ id, bookmarkId: projectFolder.id, name });
+      await saveProjectMeta(projectFolder.id, DEFAULT_PROJECT_META);
+      resolve({ id: projectFolder.id, bookmarkId: projectFolder.id, name });
     });
   });
 }
 
+// Render project details (edit title, status, etc.)
 async function renderProjectDetails(project) {
   const container = document.getElementById("project-details");
   container.innerHTML = "";
@@ -121,8 +103,7 @@ async function renderProjectDetails(project) {
   title.textContent = project.name;
   title.className = "clickable";
   title.addEventListener("click", () => makeEditable(title, project.name, async (val) => {
-    const newTitle = `${project.id} - ${val}`;
-    chrome.bookmarks.update(project.bookmarkId, { title: newTitle }, () => {
+    chrome.bookmarks.update(project.bookmarkId, { title: val }, () => {
       project.name = val;
       loadProjects(project.id);
     });
@@ -163,6 +144,7 @@ async function renderProjectDetails(project) {
   );
   container.appendChild(note);
 
+  // Render resources under the project
   for (const res of resources) {
     const resourceBlock = await makeResourceBlock(res, project);
     container.appendChild(resourceBlock);
@@ -172,6 +154,7 @@ async function renderProjectDetails(project) {
   container.appendChild(makeProjectDeleteIcon(project));
 }
 
+// Create a resource block
 async function makeResourceBlock(resource, project) {
   const resourceBlock = document.createElement("div");
   resourceBlock.className = "resource";
@@ -202,7 +185,7 @@ async function makeResourceBlock(resource, project) {
     bookmarksContainer.appendChild(bookmarkDiv);
   });
 
-  header.appendChild(makeResourceIconAddBookmark(resource, project))
+  header.appendChild(makeResourceIconAddBookmark(resource, project));
   header.appendChild(makeResourceIconOpenAll(resource));
 
   const deleteContainer = document.createElement("div");
@@ -215,6 +198,7 @@ async function makeResourceBlock(resource, project) {
   return resourceBlock;
 }
 
+// Create a bookmark div
 function makeBookmarkDiv(bookmark) {
   const bookmarkDiv = document.createElement("div");
   bookmarkDiv.className = "bookmark-item";
@@ -233,6 +217,7 @@ function makeBookmarkDiv(bookmark) {
   return bookmarkDiv;
 }
 
+// Button to add resources to a project
 function makeResourceButton(project) {
   const addResourceBlock = document.createElement('div');
   addResourceBlock.className = 'add-resource-block';
@@ -258,6 +243,7 @@ function makeResourceButton(project) {
   return addResourceBlock;
 }
 
+// Get icon class based on URL
 function getIconClass(url) {
   if (!url) return "fa fa-link";
   if (url.includes("docs.google.com/document")) return "fa fa-file-text";
@@ -267,6 +253,7 @@ function getIconClass(url) {
   return "fa fa-link";
 }
 
+// Function to handle title edits and save changes
 function makeEditable(el, currentValue, onSave) {
   const input = document.createElement("input");
   input.type = "text";
@@ -295,6 +282,7 @@ function makeEditable(el, currentValue, onSave) {
   input.focus();
 }
 
+// Get project metadata
 function getProjectMeta(id) {
   return new Promise((resolve) => {
     chrome.storage.sync.get([id], (result) => {
@@ -303,12 +291,14 @@ function getProjectMeta(id) {
   });
 }
 
+// Save project metadata
 function saveProjectMeta(id, data) {
   return new Promise((resolve) => {
     chrome.storage.sync.set({ [id]: data }, resolve);
   });
 }
 
+// Open all bookmarks in a resource
 function makeResourceIconOpenAll(resource) {
   const icon = document.createElement("i");
   icon.title = "Open all bookmarks";
@@ -324,27 +314,24 @@ function makeResourceIconOpenAll(resource) {
   return icon;
 }
 
+// Add bookmark to resource
 function makeResourceIconAddBookmark(resource, project) {
   const icon = document.createElement("i");
   icon.title = "Add current page as bookmark";
   icon.className = "fa fa-star-o open-all-btn";
-  icon.addEventListener("click", () => {
-    chrome.tabs.query({ active: true, currentWindow: true }, (tabs) => {
-      const tab = tabs[0];
-      if (tab && tab.url && tab.title) {
-        chrome.bookmarks.create({
-          parentId: resource.id,
-          title: tab.title,
-          url: tab.url
-        }, () => {
-          renderProjectDetails(project);
-        });
-      }
+  icon.addEventListener("click", async () => {
+    const { url, title } = await getCurrentTab();
+    await chrome.bookmarks.create({
+      parentId: resource.id,
+      url,
+      title
     });
+    await renderProjectDetails(project);
   });
   return icon;
 }
 
+// Create a delete icon for the resource
 function makeResourceIconDeleteResource(resource, project) {
   const icon = document.createElement("i");
   icon.title = "Delete this resource";
@@ -359,6 +346,16 @@ function makeResourceIconDeleteResource(resource, project) {
   return icon;
 }
 
+// Get current tab URL and title
+function getCurrentTab() {
+  return new Promise((resolve) => {
+    chrome.tabs.query({ active: true, currentWindow: true }, (tabs) => {
+      resolve({ url: tabs[0].url, title: tabs[0].title });
+    });
+  });
+}
+
+// Create delete icon for project
 function makeProjectDeleteIcon(project) {
   const icon = document.createElement("i");
   icon.title = "Delete this project";
