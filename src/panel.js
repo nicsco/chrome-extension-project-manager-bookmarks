@@ -229,7 +229,6 @@ function makeBookmarkDiv(bookmark) {
   const editIcon = document.createElement("i");
   editIcon.className = "fa fa-pencil bookmark-edit-icon";
   editIcon.title = "Rename bookmark";
-
   editIcon.addEventListener("click", () => {
     makeEditable(link, bookmark.title, async (newVal) => {
       await chrome.bookmarks.update(bookmark.id, { title: newVal });
@@ -237,12 +236,24 @@ function makeBookmarkDiv(bookmark) {
     });
   });
 
+  const deleteIcon = document.createElement("i");
+  deleteIcon.className = "fa fa-trash bookmark-delete-icon";
+  deleteIcon.title = "Delete bookmark";
+  deleteIcon.addEventListener("click", async () => {
+    const confirmed = confirm(`Delete bookmark "${bookmark.title}"?`);
+    if (!confirmed) return;
+    await chrome.bookmarks.remove(bookmark.id);
+    renderProjectDetails(currentProject);
+  });
+
   bookmarkDiv.appendChild(icon);
   bookmarkDiv.appendChild(textContainer);
   bookmarkDiv.appendChild(editIcon);
+  bookmarkDiv.appendChild(deleteIcon);
 
   return bookmarkDiv;
 }
+
 
 
 // Button to add resources to a project
