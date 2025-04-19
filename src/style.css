@@ -1,3 +1,6 @@
+/* ------------------------------
+   General Layout & Structure
+------------------------------ */
 body {
   font-family: Arial, sans-serif;
   margin: 0;
@@ -21,6 +24,15 @@ body {
   overflow-y: auto;
 }
 
+#right-pane {
+  flex: 1;
+  padding: 10px;
+  overflow-y: auto;
+}
+
+/* ------------------------------
+   Project List & States
+------------------------------ */
 #project-list {
   list-style: none;
   padding: 0;
@@ -39,7 +51,7 @@ body {
   background-color: #e0e0e0;
 }
 
-/* Project status styling (used in JS) */
+/* Status styling */
 .project-active {
   background-color: #e6f7ff;
 }
@@ -60,29 +72,9 @@ body {
   opacity: 0.5;
 }
 
-/* Project buttons */
-#project-buttons {
-  padding: 6px 10px;
-  border-top: 1px solid #ccc;
-  display: flex;
-  gap: 8px;
-  justify-content: space-between;
-  cursor: pointer;
-  font-size: 0.9em;
-}
-
-#project-buttons button:hover {
-  background-color: #f0f0f0;
-}
-
-
-/* Right pane (Details) */
-#right-pane {
-  flex: 1;
-  padding: 10px;
-  overflow-y: auto;
-}
-
+/* ------------------------------
+   Project Details & Controls
+------------------------------ */
 .project-title-input {
   font-size: 1.2em;
   padding: 4px;
@@ -110,6 +102,36 @@ body {
   display: block;
 }
 
+#project-buttons {
+  padding: 6px 10px;
+  border-top: 1px solid #ccc;
+  display: flex;
+  gap: 8px;
+  justify-content: space-between;
+  cursor: pointer;
+  font-size: 0.9em;
+}
+
+#project-buttons button:hover {
+  background-color: #f0f0f0;
+}
+
+.project-delete-icon {
+  cursor: pointer;
+  position: absolute;
+  bottom: 10px;
+  right: 10px;
+  font-size: 18px;
+}
+
+.project-delete-icon:hover {
+  color: #e00;
+  opacity: 0.7;
+}
+
+/* ------------------------------
+   Resources Section
+------------------------------ */
 .resource {
   margin-bottom: 20px;
   padding: 10px;
@@ -118,58 +140,23 @@ body {
   background-color: #fff;
 }
 
-.resource h4 {
-  flex-grow: 1;
-  margin: 0 0 5px;
-}
-
-.bookmarks-container {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  margin-top: 10px;
-}
-
-.bookmark-item {
-  padding: 6px 10px;
-  margin-bottom: 4px;
-  border-radius: 4px;
-  cursor: pointer;
-}
-
-.bookmark-item:hover {
-  background-color: #f0f0f0;
-}
-
-.bookmark-item i {
-  margin: 0 10px;
-  color: #555;
-}
-
-.bookmark-item a {
-  color: #000;
-  text-decoration: none;
-  font-size: 0.95em;
-}
-
-/* Clickable fields styling */
-.clickable {
-  cursor: pointer;
-  padding: 4px;
-  transition: background-color 0.2s;
-}
-
-.clickable:hover {
-  background-color: #f0f0f0;
-}
-
 .resource-header {
   display: flex;
   flex-direction: row;
 }
 
+.resource h4 {
+  flex-grow: 1;
+  margin: 0 0 5px;
+}
+
 .open-all-btn {
   cursor: pointer;
+}
+
+.open-all-btn:hover,
+#add-resource-btn:hover {
+  background-color: #0056b3;
 }
 
 #add-resource-btn {
@@ -182,11 +169,6 @@ body {
   border-radius: 4px;
   cursor: pointer;
   font-size: 0.85em;
-}
-
-.open-all-btn:hover,
-#add-resource-btn:hover {
-  background-color: #0056b3;
 }
 
 .add-resource-block {
@@ -225,151 +207,103 @@ body {
   color: #e00;
 }
 
-.project-delete-icon {
-  cursor: pointer;
-  position: absolute;
-  bottom: 10px;
-  right: 10px;
-  font-size: 18px;
+/* ------------------------------
+   Bookmarks
+------------------------------ */
+.bookmarks-container {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 10px;
 }
-
-.project-delete-icon:hover {
-  color: #e00;
-  opacity: 0.7;
-}
-
 
 .bookmark-item {
   display: flex;
   align-items: flex-start;
   gap: 8px;
-  margin-bottom: 8px;
+  padding: 6px;
+  border-radius: 4px;
+  position: relative;
+  cursor: pointer;
 }
 
-.bookmark-item i {
+.bookmark-item:hover {
+  background-color: #f0f0f0;
+}
+
+/* Bookmark icon */
+.bookmark-item i.fa-link {
   font-size: 18px;
   margin-top: 4px;
+  color: #555;
 }
 
+/* Text container */
 .bookmark-text-container {
   display: flex;
   flex-direction: column;
+  flex-grow: 1;
+}
+
+/* Title */
+.bookmark-title-row {
+  display: flex;
+  align-items: center;
+  gap: 4px;
 }
 
 .bookmark-title {
   font-weight: bold;
-  color: #0077cc;
+  color: #000;
   text-decoration: none;
+  font-size: 0.95em;
 }
 
 .bookmark-title:hover {
   text-decoration: underline;
 }
 
-.bookmark-url {
-  font-size: 12px;
-  color: #888;
-  word-break: break-all;
-}
-
-.bookmark-title-row {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-}
-
-.bookmark-edit-icon {
-  font-size: 12px;
-  color: #666;
-  cursor: pointer;
-}
-
-.bookmark-edit-icon:hover {
-  color: #000;
-}
-
-.bookmark-item {
-  display: flex;
-  align-items: flex-start;
-  gap: 8px;
-  padding: 6px;
-  position: relative;
-}
-
-.bookmark-text-container {
-  flex-grow: 1;
-}
-
-.bookmark-title-row {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-}
-
-.bookmark-title {
-  color: #007bff;
-  text-decoration: none;
-}
-
+/* URL */
 .bookmark-url {
   font-size: 0.85em;
   color: gray;
   word-break: break-all;
 }
 
-.bookmark-edit-icon {
-  display: none;
-  cursor: pointer;
-  margin-top: 2px;
-  color: #888;
-}
-
-.bookmark-item:hover .bookmark-edit-icon {
-  display: inline-block;
-}
-
-.bookmark-item {
-  display: flex;
-  align-items: flex-start;
-  gap: 8px;
-  padding: 6px;
-  position: relative;
-}
-
-.bookmark-text-container {
-  flex-grow: 1;
-}
-
-.bookmark-title-row {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-}
-
-.bookmark-title {
-  color: #007bff;
-  text-decoration: none;
-}
-
-.bookmark-url {
-  font-size: 0.85em;
-  color: gray;
-  word-break: break-all;
-}
-
+/* Edit & Delete Icons */
 .bookmark-edit-icon,
 .bookmark-delete-icon {
-  display: none;
+  visibility: hidden;
   cursor: pointer;
   margin-top: 2px;
   color: #888;
-}
-
-.bookmark-item:hover .bookmark-edit-icon,
-.bookmark-item:hover .bookmark-delete-icon {
-  display: inline-block;
+  font-size: 12px;
 }
 
 .bookmark-delete-icon {
   margin-left: 4px;
+}
+
+.bookmark-item:hover .bookmark-edit-icon,
+.bookmark-item:hover .bookmark-delete-icon {
+  visibility: visible;
+}
+
+.bookmark-item:hover .bookmark-edit-icon:hover,
+.bookmark-item:hover .bookmark-delete-icon:hover {
+  color: #e00;
+}
+
+
+/* ------------------------------
+   Utility
+------------------------------ */
+.clickable {
+  cursor: pointer;
+  padding: 4px;
+  transition: background-color 0.2s;
+}
+
+.clickable:hover {
+  background-color: #f0f0f0;
 }
