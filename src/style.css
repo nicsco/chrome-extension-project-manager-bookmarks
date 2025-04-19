@@ -271,3 +271,59 @@ body {
   color: #888;
   word-break: break-all;
 }
+
+.bookmark-title-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.bookmark-edit-icon {
+  font-size: 12px;
+  color: #666;
+  cursor: pointer;
+}
+
+.bookmark-edit-icon:hover {
+  color: #000;
+}
+
+.bookmark-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 6px;
+  position: relative;
+}
+
+.bookmark-text-container {
+  flex-grow: 1;
+}
+
+.bookmark-title-row {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.bookmark-title {
+  color: #007bff;
+  text-decoration: none;
+}
+
+.bookmark-url {
+  font-size: 0.85em;
+  color: gray;
+  word-break: break-all;
+}
+
+.bookmark-edit-icon {
+  display: none;
+  cursor: pointer;
+  margin-top: 2px;
+  color: #888;
+}
+
+.bookmark-item:hover .bookmark-edit-icon {
+  display: inline-block;
+}

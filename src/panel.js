@@ -209,21 +209,37 @@ function makeBookmarkDiv(bookmark) {
   const textContainer = document.createElement("div");
   textContainer.className = "bookmark-text-container";
 
-  const titleLink = document.createElement("a");
-  titleLink.href = bookmark.url;
-  titleLink.textContent = bookmark.title;
-  titleLink.target = "_blank";
-  titleLink.className = "bookmark-title";
+  const titleRow = document.createElement("div");
+  titleRow.className = "bookmark-title-row";
+
+  const link = document.createElement("a");
+  link.href = bookmark.url;
+  link.textContent = bookmark.title;
+  link.target = "_blank";
+  link.className = "bookmark-title";
+
+  titleRow.appendChild(link);
+  textContainer.appendChild(titleRow);
 
   const urlText = document.createElement("div");
-  urlText.textContent = bookmark.url;
   urlText.className = "bookmark-url";
-
-  textContainer.appendChild(titleLink);
+  urlText.textContent = bookmark.url;
   textContainer.appendChild(urlText);
+
+  const editIcon = document.createElement("i");
+  editIcon.className = "fa fa-pencil bookmark-edit-icon";
+  editIcon.title = "Rename bookmark";
+
+  editIcon.addEventListener("click", () => {
+    makeEditable(link, bookmark.title, async (newVal) => {
+      await chrome.bookmarks.update(bookmark.id, { title: newVal });
+      renderProjectDetails(currentProject);
+    });
+  });
 
   bookmarkDiv.appendChild(icon);
   bookmarkDiv.appendChild(textContainer);
+  bookmarkDiv.appendChild(editIcon);
 
   return bookmarkDiv;
 }
