@@ -2,7 +2,6 @@
    General Layout & Structure
 ------------------------------ */
 body {
-  font-family: Arial, sans-serif;
   margin: 0;
   padding: 0;
   height: 100vh;
@@ -135,25 +134,29 @@ body {
 .resource {
   margin-bottom: 20px;
   padding: 10px;
-  border: 1px solid #ddd;
-  border-radius: 6px;
   background-color: #fff;
 }
 
 .resource-header {
+  border-bottom: 1px solid #ddd;
   display: flex;
   flex-direction: row;
 }
 
-.resource h4 {
+.resource h3 {
   flex-grow: 1;
   margin: 0 0 5px;
 }
 
 .resource-header i {
   cursor: pointer;
-  margin-left: 4px;
+  margin: 10px 0 0 4px;
 }
+
+.resource-header i:hover {
+  color: #e00;
+}
+
 
 #add-resource-btn {
   display: inline-block;
@@ -189,7 +192,7 @@ body {
   font-size: 1.1em;
 }
 
-.resource-delete-container {
+.resource-footer {
   display: flex;
   justify-content: flex-end;
   margin-top: 5px;
@@ -206,7 +209,7 @@ body {
 /* ------------------------------
    Bookmarks
 ------------------------------ */
-.bookmarks-container {
+.resource-container {
   display: flex;
   flex-direction: column;
   gap: 6px;
@@ -252,7 +255,6 @@ body {
   font-weight: bold;
   color: #000;
   text-decoration: none;
-  font-size: 0.95em;
 }
 
 .bookmark-title:hover {
