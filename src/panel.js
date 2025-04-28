@@ -57,31 +57,47 @@ function ensureFolder(name, parentId = null) {
 
 // Load all projects grouped by statuses
 async function loadProjects(selectProjectId = null) {
-  const list = document.getElementById("project-list");
-  list.innerHTML = "";
+  const listContainer = document.getElementById("project-lists");
+  listContainer.innerHTML = "";
 
   const rootId = await ensureFolder(PROJECTS_FOLDER_NAME);
   const statusFolders = await new Promise((resolve) =>
     chrome.bookmarks.getChildren(rootId, resolve)
   );
 
+  // Determine which statuses to render based on showHiddenProjects
+  const STATUSES_TO_RENDER = showHiddenProjects ? PROJECT_STATUSES : ["active"];
+
+  // Create 4 lists for the statuses
+  const statusLists = {};
+
+  // For each status, create a corresponding list container
+  STATUSES_TO_RENDER.forEach((status) => {
+    const statusList = document.createElement("ul");
+    statusList.className = `project-list`;
+    statusList.id = `project-list-${status}`;
+    statusList.dataset.status = status;
+    const header = document.createElement("h3");
+    header.textContent = status.charAt(0).toUpperCase() + status.slice(1); // Capitalize the first letter of the status
+    statusList.appendChild(header);
+    listContainer.appendChild(statusList);
+
+    // Initialize statusLists for drag-and-drop
+    statusLists[status] = statusList;
+  });
+
+  // Loop through each status folder
   for (const statusFolder of statusFolders) {
-    if (!PROJECT_STATUSES.includes(statusFolder.title)) continue;
+    if (!STATUSES_TO_RENDER.includes(statusFolder.title)) continue;
 
     const projects = await new Promise((resolve) =>
       chrome.bookmarks.getChildren(statusFolder.id, resolve)
     );
 
+    // Loop through the projects in each status folder
     for (const project of projects) {
       if (!project.url) {
-        // only folders
-        if (
-          !showHiddenProjects &&
-          (statusFolder.title === "completed" ||
-            statusFolder.title === "paused")
-        )
-          continue;
-
+        // Create a list item for each project
         const li = document.createElement("li");
         li.className = `project-${statusFolder.title}`;
         li.textContent = project.title;
@@ -98,8 +114,10 @@ async function loadProjects(selectProjectId = null) {
           await renderProjectDetails(currentProject);
         });
 
-        list.appendChild(li);
+        // Add project to its corresponding status list
+        statusLists[statusFolder.title].appendChild(li);
 
+        // Auto-select the project if it's the one being opened
         if (selectProjectId && project.id === selectProjectId) {
           currentProject = {
             id: project.id,

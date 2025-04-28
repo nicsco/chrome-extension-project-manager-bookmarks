@@ -32,21 +32,27 @@ body {
 /* ------------------------------
    Project List & States
 ------------------------------ */
-#project-list {
+#project-lists {
+  flex-grow: 1;
+  overflow-y: auto;
+  padding: 0;
+}
+
+.project-list {
   list-style: none;
   padding: 0;
   overflow-y: auto;
   flex-grow: 1;
 }
 
-#project-list li {
+.project-list li {
   padding: 6px 10px;
   margin-bottom: 4px;
   border-radius: 4px;
   cursor: pointer;
 }
 
-#project-list li:hover {
+.project-list li:hover {
   background-color: #e0e0e0;
 }
 
@@ -68,6 +74,10 @@ body {
 }
 
 .project-hidden {
+  opacity: 0.5;
+}
+
+.project.dragging {
   opacity: 0.5;
 }
 
