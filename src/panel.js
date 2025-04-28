@@ -1,17 +1,14 @@
-// panel.js
-
 const PROJECTS_FOLDER_NAME = "MyProjects";
-const DEFAULT_PROJECT_META = {
-  status: "active",
-  note: "default note",
-};
 const PROJECT_STATUSES = ["active", "completed", "paused", "abandoned"];
+const DEFAULT_PROJCT_NAME = "New Project";
+const DEFAULT_NOTE = "default note";
+const DEFAULT_RESOURCE_NAME = "Resource";
 
 let currentProject = null;
 let showHiddenProjects = true;
 
 document.addEventListener("DOMContentLoaded", async () => {
-  await ensureProjectsFolderExists();
+  await ensureStatusFoldersExist();
   await loadProjects();
 
   document.getElementById("add-project").addEventListener("click", async () => {
@@ -25,151 +22,182 @@ document.addEventListener("DOMContentLoaded", async () => {
   });
 });
 
-// Ensure the Projects Folder exists in bookmarks
-function ensureProjectsFolderExists() {
+// Ensure main folder and status subfolders exist
+async function ensureStatusFoldersExist() {
+  const rootId = await ensureFolder(PROJECTS_FOLDER_NAME);
+
+  const children = await new Promise((resolve) =>
+    chrome.bookmarks.getChildren(rootId, resolve)
+  );
+  const existingFolders = children.map((c) => c.title);
+
+  for (const status of PROJECT_STATUSES) {
+    if (!existingFolders.includes(status)) {
+      await new Promise((resolve) => {
+        chrome.bookmarks.create({ parentId: rootId, title: status }, resolve);
+      });
+    }
+  }
+}
+
+// Create a folder if not existing, and return its ID
+function ensureFolder(name, parentId = null) {
   return new Promise((resolve) => {
-    chrome.bookmarks.search({ title: PROJECTS_FOLDER_NAME }, (results) => {
-      const folder = results.find(
-        (b) => b.title === PROJECTS_FOLDER_NAME && !b.url
-      );
+    chrome.bookmarks.search({ title: name }, (results) => {
+      const folder = results.find((b) => b.title === name && !b.url);
       if (folder) resolve(folder.id);
       else {
-        chrome.bookmarks.create(
-          { title: PROJECTS_FOLDER_NAME },
-          (newFolder) => {
-            resolve(newFolder.id);
-          }
-        );
+        chrome.bookmarks.create({ parentId, title: name }, (newFolder) => {
+          resolve(newFolder.id);
+        });
       }
     });
   });
 }
 
-// Load all projects (bookmarks under Projects Folder)
+// Load all projects grouped by statuses
 async function loadProjects(selectProjectId = null) {
   const list = document.getElementById("project-list");
   list.innerHTML = "";
 
-  const rootId = await ensureProjectsFolderExists();
-  const children = await new Promise((resolve) => {
-    chrome.bookmarks.getChildren(rootId, resolve);
-  });
+  const rootId = await ensureFolder(PROJECTS_FOLDER_NAME);
+  const statusFolders = await new Promise((resolve) =>
+    chrome.bookmarks.getChildren(rootId, resolve)
+  );
 
-  for (const child of children) {
-    const meta = await getProjectMeta(child.id);
-    if (
-      !showHiddenProjects &&
-      (meta.status === "completed" || meta.status === "paused")
-    )
-      continue;
+  for (const statusFolder of statusFolders) {
+    if (!PROJECT_STATUSES.includes(statusFolder.title)) continue;
 
-    const li = document.createElement("li");
-    li.className = `project-${meta.status || "active"}`;
-    li.textContent = child.title;
-    li.dataset.projectId = child.id;
-    li.dataset.bookmarkId = child.id;
+    const projects = await new Promise((resolve) =>
+      chrome.bookmarks.getChildren(statusFolder.id, resolve)
+    );
 
-    li.addEventListener("click", async () => {
-      currentProject = {
-        id: child.id,
-        bookmarkId: child.id,
-        name: child.title,
-      };
-      await renderProjectDetails(currentProject);
-    });
+    for (const project of projects) {
+      if (!project.url) {
+        // only folders
+        if (
+          !showHiddenProjects &&
+          (statusFolder.title === "completed" ||
+            statusFolder.title === "paused")
+        )
+          continue;
 
-    list.appendChild(li);
+        const li = document.createElement("li");
+        li.className = `project-${statusFolder.title}`;
+        li.textContent = project.title;
+        li.dataset.projectId = project.id;
+        li.dataset.bookmarkId = project.id;
 
-    if (selectProjectId && child.id === selectProjectId) {
-      currentProject = {
-        id: child.id,
-        bookmarkId: child.id,
-        name: child.title,
-      };
-      await renderProjectDetails(currentProject);
+        li.addEventListener("click", async () => {
+          currentProject = {
+            id: project.id,
+            bookmarkId: project.id,
+            name: project.title,
+            status: statusFolder.title,
+          };
+          await renderProjectDetails(currentProject);
+        });
+
+        list.appendChild(li);
+
+        if (selectProjectId && project.id === selectProjectId) {
+          currentProject = {
+            id: project.id,
+            bookmarkId: project.id,
+            name: project.title,
+            status: statusFolder.title,
+          };
+          await renderProjectDetails(currentProject);
+        }
+      }
     }
   }
 }
 
-// Create a new project folder in bookmarks
+// Create a new project inside 'active' status folder
 async function createNewProject() {
-  const name = "New Project";
-  const rootId = await ensureProjectsFolderExists();
+  const rootId = await ensureFolder(PROJECTS_FOLDER_NAME);
+  const activeFolder = (
+    await new Promise((resolve) =>
+      chrome.bookmarks.getChildren(rootId, resolve)
+    )
+  ).find((f) => f.title === "active");
 
   return new Promise((resolve) => {
     chrome.bookmarks.create(
-      { parentId: rootId, title: name },
+      { parentId: activeFolder.id, title: DEFAULT_PROJCT_NAME },
       async (projectFolder) => {
         await chrome.bookmarks.create({
           parentId: projectFolder.id,
-          title: "Resource",
+          title: DEFAULT_RESOURCE_NAME,
         });
-        await saveProjectMeta(projectFolder.id, DEFAULT_PROJECT_META);
-        resolve({ id: projectFolder.id, bookmarkId: projectFolder.id, name });
+        await saveProjectNote(projectFolder.id, DEFAULT_NOTE);
+        resolve({
+          id: projectFolder.id,
+          bookmarkId: projectFolder.id,
+          name: DEFAULT_PROJCT_NAME,
+        });
       }
     );
   });
 }
 
-// Render project details (edit title, status, etc.)
+// Render project details
 async function renderProjectDetails(project) {
   const container = document.getElementById("project-details");
   container.innerHTML = "";
 
-  const resources = await new Promise((resolve) => {
-    chrome.bookmarks.getChildren(project.bookmarkId, resolve);
-  });
-
-  const meta = await getProjectMeta(project.id);
+  const resources = await new Promise((resolve) =>
+    chrome.bookmarks.getChildren(project.bookmarkId, resolve)
+  );
+  const note = await getProjectNote(project.id);
 
   const title = document.createElement("h2");
   title.textContent = project.name;
   title.className = "clickable";
   title.addEventListener("click", () =>
     makeEditable(title, project.name, async (val) => {
-      chrome.bookmarks.update(project.bookmarkId, { title: val }, () => {
-        project.name = val;
-        loadProjects(project.id);
-      });
+      await chrome.bookmarks.update(project.bookmarkId, { title: val });
+      project.name = val;
+      loadProjects(project.id);
     })
   );
   container.appendChild(title);
 
-  const status = document.createElement("div");
-  status.textContent = `Status: ${meta.status}`;
-  status.className = "clickable";
-  status.addEventListener("click", () => {
+  const statusDiv = document.createElement("div");
+  statusDiv.textContent = `Status: ${project.status}`;
+  statusDiv.className = "clickable";
+  statusDiv.addEventListener("click", async () => {
     const select = document.createElement("select");
     PROJECT_STATUSES.forEach((s) => {
       const opt = document.createElement("option");
       opt.value = s;
       opt.textContent = s;
-      if (s === meta.status) opt.selected = true;
+      if (s === project.status) opt.selected = true;
       select.appendChild(opt);
     });
+
     select.addEventListener("change", async () => {
-      meta.status = select.value;
-      await saveProjectMeta(project.id, meta);
-      loadProjects(project.id);
+      await moveProjectToStatus(project, select.value);
+      await loadProjects(project.id);
     });
-    status.replaceWith(select);
+
+    statusDiv.replaceWith(select);
     select.focus();
   });
-  container.appendChild(status);
+  container.appendChild(statusDiv);
 
-  const note = document.createElement("p");
-  note.textContent = meta.note || "";
-  note.className = "clickable";
-  note.addEventListener("click", () =>
-    makeEditable(note, meta.note, async (val) => {
-      meta.note = val;
-      await saveProjectMeta(project.id, meta);
+  const noteEl = document.createElement("p");
+  noteEl.textContent = note || "";
+  noteEl.className = "clickable";
+  noteEl.addEventListener("click", () =>
+    makeEditable(noteEl, note, async (val) => {
+      await saveProjectNote(project.id, val);
       await renderProjectDetails(project);
     })
   );
-  container.appendChild(note);
+  container.appendChild(noteEl);
 
-  // Render resources under the project
   for (const res of resources) {
     const resourceBlock = await makeResourceBlock(res, project);
     container.appendChild(resourceBlock);
@@ -177,6 +205,38 @@ async function renderProjectDetails(project) {
 
   container.appendChild(makeResourceButton(project));
   container.appendChild(makeProjectDeleteIcon(project));
+}
+
+// Move project between status folders
+async function moveProjectToStatus(project, newStatus) {
+  const rootId = await ensureFolder(PROJECTS_FOLDER_NAME);
+  const statusFolders = await new Promise((resolve) =>
+    chrome.bookmarks.getChildren(rootId, resolve)
+  );
+  const newStatusFolder = statusFolders.find((f) => f.title === newStatus);
+
+  if (!newStatusFolder)
+    throw new Error(`Status folder "${newStatus}" not found`);
+
+  await chrome.bookmarks.move(project.bookmarkId, {
+    parentId: newStatusFolder.id,
+  });
+}
+
+// Save project note
+function saveProjectNote(id, note) {
+  return new Promise((resolve) =>
+    chrome.storage.sync.set({ [id]: { note } }, resolve)
+  );
+}
+
+// Get project note
+function getProjectNote(id) {
+  return new Promise((resolve) => {
+    chrome.storage.sync.get([id], (result) => {
+      resolve(result[id]?.note || "");
+    });
+  });
 }
 
 // Create a resource block
@@ -344,22 +404,6 @@ function makeEditable(el, currentValue, onSave) {
 
   el.replaceWith(input);
   input.focus();
-}
-
-// Get project metadata
-function getProjectMeta(id) {
-  return new Promise((resolve) => {
-    chrome.storage.sync.get([id], (result) => {
-      resolve(result[id] || { status: "active", note: "" });
-    });
-  });
-}
-
-// Save project metadata
-function saveProjectMeta(id, data) {
-  return new Promise((resolve) => {
-    chrome.storage.sync.set({ [id]: data }, resolve);
-  });
 }
 
 // Open all bookmarks in a resource
