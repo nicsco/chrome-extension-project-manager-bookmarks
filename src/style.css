@@ -252,13 +252,11 @@ body {
   display: flex;
   flex-direction: column;
   flex-grow: 1;
+  overflow: hidden;
 }
 
 /* Title */
 .bookmark-title-row {
-  display: flex;
-  align-items: center;
-  gap: 4px;
 }
 
 .bookmark-title {
@@ -275,7 +273,9 @@ body {
 .bookmark-url {
   font-size: 0.85em;
   color: gray;
-  word-break: break-all;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 /* Edit & Delete Icons */
