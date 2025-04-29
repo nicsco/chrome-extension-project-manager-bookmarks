@@ -2,7 +2,6 @@
    General Layout & Structure
 ------------------------------ */
 body {
-  font-family: Arial, sans-serif;
   margin: 0;
   padding: 0;
   height: 100vh;
@@ -239,20 +238,17 @@ body {
   display: flex;
   flex-direction: column;
   flex-grow: 1;
+  overflow: hidden;
 }
 
 /* Title */
 .bookmark-title-row {
-  display: flex;
-  align-items: center;
-  gap: 4px;
 }
 
 .bookmark-title {
   font-weight: bold;
   color: #000;
   text-decoration: none;
-  font-size: 0.95em;
 }
 
 .bookmark-title:hover {
@@ -263,7 +259,9 @@ body {
 .bookmark-url {
   font-size: 0.85em;
   color: gray;
-  word-break: break-all;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 /* Edit & Delete Icons */
