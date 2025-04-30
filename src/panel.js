@@ -1,6 +1,6 @@
 const PROJECTS_FOLDER_NAME = "MyProjects";
 const PROJECT_STATUSES = ["active", "completed", "paused", "abandoned"];
-const DEFAULT_PROJCT_NAME = "New Project";
+const DEFAULT_PROJECT_NAME = "New Project";
 const DEFAULT_NOTE = "default note";
 const DEFAULT_RESOURCE_NAME = "Resource";
 
@@ -143,7 +143,7 @@ async function createNewProject() {
 
   return new Promise((resolve) => {
     chrome.bookmarks.create(
-      { parentId: activeFolder.id, title: DEFAULT_PROJCT_NAME },
+      { parentId: activeFolder.id, title: DEFAULT_PROJECT_NAME },
       async (projectFolder) => {
         await chrome.bookmarks.create({
           parentId: projectFolder.id,
@@ -153,7 +153,7 @@ async function createNewProject() {
         resolve({
           id: projectFolder.id,
           bookmarkId: projectFolder.id,
-          name: DEFAULT_PROJCT_NAME,
+          name: DEFAULT_PROJECT_NAME,
         });
       }
     );
