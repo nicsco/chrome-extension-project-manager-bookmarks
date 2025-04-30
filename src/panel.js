@@ -259,81 +259,85 @@ function getProjectNote(id) {
 
 // Create a resource block
 async function makeResourceBlock(resource, project) {
-  const resourceBlock = document.createElement("div");
-  resourceBlock.className = "resource";
+  const template = document.getElementById("resource-template");
+  const node = template.content.cloneNode(true);
+  const block = node.querySelector(".resource");
 
-  const header = document.createElement("div");
-  header.className = "resource-header";
-
-  const resourceTitle = document.createElement("h3");
-  resourceTitle.textContent = resource.title;
-  resourceTitle.className = "clickable";
-  resourceTitle.addEventListener("click", () =>
-    makeEditable(resourceTitle, resource.title, async (val) => {
+  const title = block.querySelector(".resource-title");
+  title.textContent = resource.title;
+  title.addEventListener("click", () => {
+    makeEditable(title, resource.title, async (val) => {
       await chrome.bookmarks.update(resource.id, { title: val });
       await renderProjectDetails(project);
-    })
-  );
-  header.appendChild(resourceTitle);
-
-  const bookmarks = await new Promise((resolve) => {
-    chrome.bookmarks.getChildren(resource.id, resolve);
+    });
   });
 
-  const bookmarksContainer = document.createElement("div");
-  bookmarksContainer.className = "resource-container";
+  // Add current tab as bookmark
+  const addIcon = block.querySelector(".fa-star-o");
+  addIcon.addEventListener("click", async () => {
+    const { url, title } = await getCurrentTab();
+    await chrome.bookmarks.create({
+      parentId: resource.id,
+      url,
+      title,
+    });
+    await renderProjectDetails(project);
+  });
 
+  // Open all bookmarks
+  const openIcon = block.querySelector(".fa-external-link");
+  openIcon.addEventListener("click", () => {
+    chrome.bookmarks.getChildren(resource.id, (bookmarks) => {
+      const urls = bookmarks.filter((bm) => bm.url).map((bm) => bm.url);
+      if (urls.length) {
+        chrome.windows.create({ url: urls, focused: true });
+      }
+    });
+  });
+
+  // Add bookmarks to container
+  const container = block.querySelector(".resource-container");
+  const bookmarks = await new Promise((resolve) =>
+    chrome.bookmarks.getChildren(resource.id, resolve)
+  );
   bookmarks.forEach((bm) => {
-    const bookmarkDiv = makeBookmarkDiv(bm);
-    bookmarksContainer.appendChild(bookmarkDiv);
+    if (bm.url) {
+      const div = makeBookmarkDiv(bm);
+      container.appendChild(div);
+    }
   });
 
-  header.appendChild(makeResourceIconAddBookmark(resource, project));
-  header.appendChild(makeResourceIconOpenAll(resource));
+  // Delete resource
+  const deleteIcon = block.querySelector(".resource-delete-icon");
+  deleteIcon.addEventListener("click", async () => {
+    const confirmed = confirm(
+      `Are you sure you want to delete the resource group "${resource.title}"?`
+    );
+    if (!confirmed) return;
+    await chrome.bookmarks.removeTree(resource.id);
+    await renderProjectDetails(project);
+  });
 
-  const deleteContainer = document.createElement("div");
-  deleteContainer.className = "resource-footer";
-  deleteContainer.appendChild(
-    makeResourceIconDeleteResource(resource, project)
-  );
-
-  resourceBlock.appendChild(header);
-  resourceBlock.appendChild(bookmarksContainer);
-  resourceBlock.appendChild(deleteContainer);
-  return resourceBlock;
+  return block;
 }
 
 // Create a bookmark div
 function makeBookmarkDiv(bookmark) {
-  const bookmarkDiv = document.createElement("div");
-  bookmarkDiv.className = "bookmark-item";
+  const template = document.getElementById("bookmark-template");
+  const node = template.content.cloneNode(true);
+  const div = node.querySelector(".bookmark-item");
 
-  const icon = document.createElement("i");
+  const icon = div.querySelector("i");
   icon.className = getIconClass(bookmark.url);
 
-  const textContainer = document.createElement("div");
-  textContainer.className = "bookmark-text-container";
-
-  const titleRow = document.createElement("div");
-  titleRow.className = "bookmark-title-row";
-
-  const link = document.createElement("a");
+  const link = div.querySelector(".bookmark-title");
   link.href = bookmark.url;
   link.textContent = bookmark.title;
-  link.target = "_blank";
-  link.className = "bookmark-title";
 
-  titleRow.appendChild(link);
-  textContainer.appendChild(titleRow);
-
-  const urlText = document.createElement("div");
-  urlText.className = "bookmark-url";
+  const urlText = div.querySelector(".bookmark-url");
   urlText.textContent = bookmark.url;
-  textContainer.appendChild(urlText);
 
-  const editIcon = document.createElement("i");
-  editIcon.className = "fa fa-pencil bookmark-edit-icon";
-  editIcon.title = "Rename bookmark";
+  const editIcon = div.querySelector(".bookmark-edit-icon");
   editIcon.addEventListener("click", () => {
     makeEditable(link, bookmark.title, async (newVal) => {
       await chrome.bookmarks.update(bookmark.id, { title: newVal });
@@ -341,9 +345,7 @@ function makeBookmarkDiv(bookmark) {
     });
   });
 
-  const deleteIcon = document.createElement("i");
-  deleteIcon.className = "fa fa-trash-o bookmark-delete-icon";
-  deleteIcon.title = "Delete bookmark";
+  const deleteIcon = div.querySelector(".bookmark-delete-icon");
   deleteIcon.addEventListener("click", async () => {
     const confirmed = confirm(`Delete bookmark "${bookmark.title}"?`);
     if (!confirmed) return;
@@ -351,12 +353,7 @@ function makeBookmarkDiv(bookmark) {
     renderProjectDetails(currentProject);
   });
 
-  bookmarkDiv.appendChild(icon);
-  bookmarkDiv.appendChild(textContainer);
-  bookmarkDiv.appendChild(editIcon);
-  bookmarkDiv.appendChild(deleteIcon);
-
-  return bookmarkDiv;
+  return div;
 }
 
 // Button to add resources to a project

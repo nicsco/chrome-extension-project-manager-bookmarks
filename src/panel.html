@@ -28,6 +28,36 @@
       </div>
     </div>
 
+    <!-- Template for a single bookmark item -->
+    <template id="bookmark-template">
+      <div class="bookmark-item">
+        <i class="fa fa-link"></i>
+        <div class="bookmark-text-container">
+          <div class="bookmark-title-row">
+            <a href="#" class="bookmark-title" target="_blank">Title</a>
+          </div>
+          <div class="bookmark-url">URL</div>
+        </div>
+        <i class="fa fa-pencil bookmark-edit-icon" title="Rename bookmark"></i>
+        <i class="fa fa-trash-o bookmark-delete-icon" title="Delete bookmark"></i>
+      </div>
+    </template>
+
+    <!-- Template for a resource block -->
+    <template id="resource-template">
+      <div class="resource">
+        <div class="resource-header">
+          <h3 class="resource-title clickable">Resource Name</h3>
+          <i class="fa fa-star-o open-all-btn" title="Add current page as bookmark"></i>
+          <i class="fa fa-external-link open-all-btn" title="Open all bookmarks"></i>
+        </div>
+        <div class="resource-container"></div>
+        <div class="resource-footer">
+          <i class="fa fa-trash-o resource-delete-icon" title="Delete this resource"></i>
+        </div>
+      </div>
+    </template>
+
     <script src="panel.js"></script>
   </body>
 </html>
