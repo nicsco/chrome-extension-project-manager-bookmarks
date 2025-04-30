@@ -8,7 +8,7 @@ let currentProject = null;
 let showHiddenProjects = true;
 
 document.addEventListener("DOMContentLoaded", async () => {
-  await ensureStatusFoldersExist();
+  await ensureFolder(PROJECTS_FOLDER_NAME);
   await loadProjects();
 
   document.getElementById("add-project").addEventListener("click", async () => {
@@ -22,33 +22,21 @@ document.addEventListener("DOMContentLoaded", async () => {
   });
 });
 
-// Ensure main folder and status subfolders exist
-async function ensureStatusFoldersExist() {
-  const rootId = await ensureFolder(PROJECTS_FOLDER_NAME);
-
-  const children = await new Promise((resolve) =>
-    chrome.bookmarks.getChildren(rootId, resolve)
-  );
-  const existingFolders = children.map((c) => c.title);
-
-  for (const status of PROJECT_STATUSES) {
-    if (!existingFolders.includes(status)) {
-      await new Promise((resolve) => {
-        chrome.bookmarks.create({ parentId: rootId, title: status }, resolve);
-      });
-    }
-  }
-}
-
-// Create a folder if not existing, and return its ID
-function ensureFolder(name, parentId = null) {
-  return new Promise((resolve) => {
-    chrome.bookmarks.search({ title: name }, (results) => {
-      const folder = results.find((b) => b.title === name && !b.url);
-      if (folder) resolve(folder.id);
-      else {
-        chrome.bookmarks.create({ parentId, title: name }, (newFolder) => {
-          resolve(newFolder.id);
+// Ensure the folder exists, creating it if necessary
+async function ensureFolder(folderName) {
+  return new Promise((resolve, reject) => {
+    chrome.bookmarks.search({ title: folderName }, (results) => {
+      if (results.length > 0) {
+        // Folder already exists, return its ID
+        resolve(results[0].id);
+      } else {
+        // Folder doesn't exist, create it
+        chrome.bookmarks.create({ title: folderName }, (newFolder) => {
+          if (newFolder) {
+            resolve(newFolder.id);
+          } else {
+            reject(new Error("Failed to create folder"));
+          }
         });
       }
     });
@@ -61,102 +49,89 @@ async function loadProjects(selectProjectId = null) {
   listContainer.innerHTML = "";
 
   const rootId = await ensureFolder(PROJECTS_FOLDER_NAME);
-  const statusFolders = await new Promise((resolve) =>
+  const projects = await new Promise((resolve) =>
     chrome.bookmarks.getChildren(rootId, resolve)
   );
 
-  // Determine which statuses to render based on showHiddenProjects
-  const STATUSES_TO_RENDER = showHiddenProjects ? PROJECT_STATUSES : ["active"];
-
-  // Create 4 lists for the statuses
-  const statusLists = {};
-
-  // For each status, create a corresponding list container
-  STATUSES_TO_RENDER.forEach((status) => {
-    const statusList = document.createElement("ul");
-    statusList.className = `project-list`;
-    statusList.id = `project-list-${status}`;
-    statusList.dataset.status = status;
-    const header = document.createElement("h3");
-    header.textContent = status.charAt(0).toUpperCase() + status.slice(1); // Capitalize the first letter of the status
-    statusList.appendChild(header);
-    listContainer.appendChild(statusList);
-
-    // Initialize statusLists for drag-and-drop
-    statusLists[status] = statusList;
+  // Filter projects based on the showHiddenProjects flag
+  const projectsToRender = projects.filter((project) => {
+    const status = extractStatusFromName(project.title);
+    return showHiddenProjects || status === "active";
   });
 
-  // Loop through each status folder
-  for (const statusFolder of statusFolders) {
-    if (!STATUSES_TO_RENDER.includes(statusFolder.title)) continue;
+  // Render the projects grouped by status
+  const statusLists = {
+    active: document.createElement("ul"),
+    completed: document.createElement("ul"),
+    paused: document.createElement("ul"),
+    abandoned: document.createElement("ul"),
+  };
 
-    const projects = await new Promise((resolve) =>
-      chrome.bookmarks.getChildren(statusFolder.id, resolve)
-    );
+  Object.keys(statusLists).forEach((status) => {
+    statusLists[status].className = `project-list`;
+    statusLists[status].id = `project-list-${status}`;
+    const header = document.createElement("h3");
+    header.textContent = status.charAt(0).toUpperCase() + status.slice(1);
+    statusLists[status].appendChild(header);
+    listContainer.appendChild(statusLists[status]);
+  });
 
-    // Loop through the projects in each status folder
-    for (const project of projects) {
-      if (!project.url) {
-        // Create a list item for each project
-        const li = document.createElement("li");
-        li.className = `project-${statusFolder.title}`;
-        li.textContent = project.title;
-        li.dataset.projectId = project.id;
-        li.dataset.bookmarkId = project.id;
+  projectsToRender.forEach((project) => {
+    const status = extractStatusFromName(project.title);
+    const li = document.createElement("li");
+    li.className = `project-${status}`;
+    li.textContent = project.title;
+    li.dataset.projectId = project.id;
+    li.dataset.bookmarkId = project.id;
 
-        li.addEventListener("click", async () => {
-          currentProject = {
-            id: project.id,
-            bookmarkId: project.id,
-            name: project.title,
-            status: statusFolder.title,
-          };
-          await renderProjectDetails(currentProject);
-        });
+    li.addEventListener("click", async () => {
+      currentProject = {
+        id: project.id,
+        bookmarkId: project.id,
+        name: project.title,
+        status,
+      };
+      await renderProjectDetails(currentProject);
+    });
 
-        // Add project to its corresponding status list
-        statusLists[statusFolder.title].appendChild(li);
+    statusLists[status].appendChild(li);
 
-        // Auto-select the project if it's the one being opened
-        if (selectProjectId && project.id === selectProjectId) {
-          currentProject = {
-            id: project.id,
-            bookmarkId: project.id,
-            name: project.title,
-            status: statusFolder.title,
-          };
-          await renderProjectDetails(currentProject);
-        }
-      }
+    if (selectProjectId && project.id === selectProjectId) {
+      currentProject = {
+        id: project.id,
+        bookmarkId: project.id,
+        name: project.title,
+        status,
+      };
+      renderProjectDetails(currentProject);
     }
-  }
+  });
 }
 
-// Create a new project inside 'active' status folder
+// Extract status from the project name
+function extractStatusFromName(name) {
+  const match = PROJECT_STATUSES.find((status) => name.toLowerCase().startsWith(status));
+  return match || "active";
+}
+
+// Create a new project inside the "MyProjects" folder
 async function createNewProject() {
   const rootId = await ensureFolder(PROJECTS_FOLDER_NAME);
-  const activeFolder = (
-    await new Promise((resolve) =>
-      chrome.bookmarks.getChildren(rootId, resolve)
-    )
-  ).find((f) => f.title === "active");
 
   return new Promise((resolve) => {
-    chrome.bookmarks.create(
-      { parentId: activeFolder.id, title: DEFAULT_PROJECT_NAME },
-      async (projectFolder) => {
-        await chrome.bookmarks.create({
-          parentId: projectFolder.id,
-          title: DEFAULT_RESOURCE_NAME,
-        });
-        await saveProjectNote(projectFolder.id, DEFAULT_NOTE);
-        resolve({
-          id: projectFolder.id,
-          bookmarkId: projectFolder.id,
-          name: DEFAULT_PROJECT_NAME,
-        });
-      }
-    );
+    const projectName = `${"active"} ${DEFAULT_PROJECT_NAME}`;  // Default status is "active"
+    chrome.bookmarks.create({ parentId: rootId, title: projectName }, async (project) => {
+      await chrome.bookmarks.create({
+        parentId: project.id,
+        title: DEFAULT_RESOURCE_NAME,
+      });
+      await saveProjectNote(project.id, DEFAULT_NOTE);
+      resolve({
+        id: project.id,
+        bookmarkId: project.id,
+        name: projectName,
+      });
+    });
   });
 }
 
@@ -175,15 +150,18 @@ async function renderProjectDetails(project) {
   title.className = "clickable";
   title.addEventListener("click", () =>
     makeEditable(title, project.name, async (val) => {
-      await chrome.bookmarks.update(project.bookmarkId, { title: val });
-      project.name = val;
+      const newStatus = extractStatusFromName(val);
+      const newProjectName = `${newStatus} ${val.replace(/^(\w+)\s/, "")}`;
+      await chrome.bookmarks.update(project.bookmarkId, { title: newProjectName });
+      project.name = newProjectName;
       loadProjects(project.id);
     })
   );
   container.appendChild(title);
 
   const statusDiv = document.createElement("div");
-  statusDiv.textContent = `Status: ${project.status}`;
+  const status = extractStatusFromName(project.name);
+  statusDiv.textContent = `Status: ${status}`;
   statusDiv.className = "clickable";
   statusDiv.addEventListener("click", async () => {
     const select = document.createElement("select");
@@ -191,7 +169,7 @@ async function renderProjectDetails(project) {
       const opt = document.createElement("option");
       opt.value = s;
       opt.textContent = s;
-      if (s === project.status) opt.selected = true;
+      if (s === status) opt.selected = true;
       select.appendChild(opt);
     });
 
@@ -227,18 +205,8 @@ async function renderProjectDetails(project) {
 
 // Move project between status folders
 async function moveProjectToStatus(project, newStatus) {
-  const rootId = await ensureFolder(PROJECTS_FOLDER_NAME);
-  const statusFolders = await new Promise((resolve) =>
-    chrome.bookmarks.getChildren(rootId, resolve)
-  );
-  const newStatusFolder = statusFolders.find((f) => f.title === newStatus);
-
-  if (!newStatusFolder)
-    throw new Error(`Status folder "${newStatus}" not found`);
-
-  await chrome.bookmarks.move(project.bookmarkId, {
-    parentId: newStatusFolder.id,
-  });
+  const newProjectName = `${newStatus} ${project.name.replace(/^(\w+)\s/, "")}`;
+  await chrome.bookmarks.update(project.bookmarkId, { title: newProjectName });
 }
 
 // Save project note
