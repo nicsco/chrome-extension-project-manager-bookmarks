@@ -4,6 +4,12 @@ const PROJECT_STATUSES = {
   completed: "✔️",
   archived: "📦",
 };
+const PROJECT_STATUSES_SELECT = Object.entries(PROJECT_STATUSES).reduce((acc, [key, emoji]) => {
+  acc[key] = `${emoji} ${key}`;
+  return acc;
+}, {});
+
+console.log("PROJECT_STATUSES_SELECT", PROJECT_STATUSES_SELECT);
 
 const DEFAULTS = {
   projectName: "New Project",
@@ -122,7 +128,7 @@ async function renderProjectDetails(project) {
     footer: ".project-footer",
   });
 
-  const titleEl = createEditableElement("h2", cleanName, "clickable", async (val) => {
+  const titleEl = createEditableElement("h2", cleanName, "project-title clickable", async (val) => {
     const newName = `${emoji} ${val.trim()}`;
     const updated = await chrome.bookmarks.update(project.bookmarkId, { title: newName });
     project.name = updated.title;
@@ -130,26 +136,8 @@ async function renderProjectDetails(project) {
   });
   title.replaceWith(titleEl)
 
-  const statusDiv = document.createElement("div");
-  statusDiv.textContent = `${emoji}`;
-  statusDiv.className = "clickable";
-  statusDiv.addEventListener("click", () => {
-    const select = document.createElement("select");
-    Object.entries(PROJECT_STATUSES).forEach(([key, symbol]) => {
-      const option = new Option(`${symbol} ${key}`, key);
-      if (symbol === emoji) option.selected = true;
-      select.appendChild(option);
-    });
-    
-    select.addEventListener("change", async () => {
-      await moveProjectToStatus(project, select.value);
-      await loadProjects(project.id);
-    });
-
-    statusDiv.replaceWith(select);
-    select.focus();
-  });
-  status.replaceWith(statusDiv);
+  const statusEl = createStatusEl(project, emoji);
+  status.replaceWith(statusEl);
 
   const noteEl = createEditableElement("p", note, "clickable", async (val) => {
     await saveProjectNote(project.id, val);
@@ -318,6 +306,36 @@ function createEditableElement(tag, text, className, onSave) {
   el.textContent = text;
   el.addEventListener("click", () => makeEditable(el, text, onSave));
   return el;
+}
+
+function createStatusEl(project, emoji) {
+  const statusDiv = document.createElement("div");
+  statusDiv.textContent = emoji;
+  statusDiv.className = "project-status clickable";
+
+  statusDiv.addEventListener("click", () => {
+    const select = document.createElement("select");
+    Object.entries(PROJECT_STATUSES).forEach(([key, symbol]) => {
+      const option = new Option(`${symbol} ${key}`, key);
+      if (symbol === emoji) option.selected = true;
+      select.appendChild(option);
+    });
+
+    select.addEventListener("change", async () => {
+      await moveProjectToStatus(project, select.value);
+      await loadProjects(project.id);
+    });
+
+    select.addEventListener("blur", () => {
+      const selectedSymbol = PROJECT_STATUSES[select.value] || emoji;
+      select.replaceWith(createStatusEl(project, selectedSymbol));
+    });
+
+    statusDiv.replaceWith(select);
+    select.focus();
+  });
+
+  return statusDiv;
 }
 
 function makeProjectDeleteIcon(project) {

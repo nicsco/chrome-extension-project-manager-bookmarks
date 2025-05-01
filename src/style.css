@@ -1,4 +1,17 @@
 /* ------------------------------
+   Utility
+------------------------------ */
+.clickable {
+  cursor: pointer;
+  padding: 4px;
+  transition: background-color 0.2s;
+}
+
+.clickable:hover {
+  background-color: #f0f0f0;
+}
+
+/* ------------------------------
    General Layout & Structure
 ------------------------------ */
 body {
@@ -84,6 +97,17 @@ body {
 /* ------------------------------
    Project Details & Controls
 ------------------------------ */
+
+.project-header {
+  display: flex;
+  flex-direction: row;
+}
+
+.project-status {
+  font-size: 2em;
+  margin-top: 10px;
+}
+
 .project-title-input {
   font-size: 1.2em;
   padding: 4px;
@@ -256,8 +280,7 @@ body {
 }
 
 /* Title */
-.bookmark-title-row {
-}
+.bookmark-title-row {}
 
 .bookmark-title {
   font-weight: bold;
@@ -300,18 +323,4 @@ body {
 .bookmark-item:hover .bookmark-edit-icon:hover,
 .bookmark-item:hover .bookmark-delete-icon:hover {
   color: #e00;
-}
-
-
-/* ------------------------------
-   Utility
------------------------------- */
-.clickable {
-  cursor: pointer;
-  padding: 4px;
-  transition: background-color 0.2s;
-}
-
-.clickable:hover {
-  background-color: #f0f0f0;
 }
