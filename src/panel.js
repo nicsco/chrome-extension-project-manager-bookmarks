@@ -12,10 +12,6 @@ const DEFAULTS = {
   resourceName: "Resource",
 };
 
-const DEFAULT_PROJECT_NAME = "New Project";
-const DEFAULT_NOTE = "default note";
-const DEFAULT_RESOURCE_NAME = "Resource";
-
 let currentProject = null;
 let showHiddenProjects = true;
 
@@ -56,7 +52,7 @@ async function loadProjects(selectProjectId = null) {
   );
 
   const visibleProjects = projects.filter((project) =>
-    showHiddenProjects || extractStatusFromName(project.title) === PROJECT_STATUSES.active
+    showHiddenProjects || parseProjectName(project.title).status === PROJECT_STATUSES.active
   );
 
   const list = document.createElement("ul");
@@ -118,28 +114,33 @@ async function renderProjectDetails(project) {
   const note = await getProjectNote(project.id);
   const { status: emoji, name: cleanName } = parseProjectName(project.name);
 
-  const title = createEditableElement("h2", cleanName, "clickable", async (val) => {
+  const { clone, title, status, notes, resourcesEl, footer } = fetchTemplateParts("project-details-template", {
+    title: ".project-title",
+    status: ".project-status",
+    notes: ".project-notes",
+    resourcesEl: ".project-resources",
+    footer: ".project-footer",
+  });
+
+  const titleEl = createEditableElement("h2", cleanName, "clickable", async (val) => {
     const newName = `${emoji} ${val.trim()}`;
     const updated = await chrome.bookmarks.update(project.bookmarkId, { title: newName });
     project.name = updated.title;
     await loadProjects(updated.id);
-    });
+  });
+  title.replaceWith(titleEl)
 
   const statusDiv = document.createElement("div");
-  statusDiv.textContent = `Status: ${emoji}`;
+  statusDiv.textContent = `${emoji}`;
   statusDiv.className = "clickable";
-  statusDiv.addEventListener("click", async () => {
+  statusDiv.addEventListener("click", () => {
     const select = document.createElement("select");
     Object.entries(PROJECT_STATUSES).forEach(([key, symbol]) => {
-      const opt = new Option(
-        `${symbol} ${key}`,
-        key,
-        PROJECT_STATUSES[DEFAULTS.statusKey],
-        symbol === emoji
-      );
-      select.appendChild(opt);
+      const option = new Option(`${symbol} ${key}`, key);
+      if (symbol === emoji) option.selected = true;
+      select.appendChild(option);
     });
-
+    
     select.addEventListener("change", async () => {
       await moveProjectToStatus(project, select.value);
       await loadProjects(project.id);
@@ -148,20 +149,23 @@ async function renderProjectDetails(project) {
     statusDiv.replaceWith(select);
     select.focus();
   });
+  status.replaceWith(statusDiv);
 
   const noteEl = createEditableElement("p", note, "clickable", async (val) => {
-      await saveProjectNote(project.id, val);
-      await renderProjectDetails(project);
+    await saveProjectNote(project.id, val);
+    await renderProjectDetails(project);
   });
-
-  container.append(title, statusDiv, noteEl);
+  notes.appendChild(noteEl);
 
   for (const res of resources) {
-    container.appendChild(await makeResourceBlock(res, project));
+    const block = await makeResourceBlock(res, project);
+    resourcesEl.appendChild(block);
   }
 
-  container.appendChild(makeResourceButton(project));
-  container.appendChild(makeProjectDeleteIcon(project));
+  footer.appendChild(makeResourceButton(project));
+  footer.appendChild(makeProjectDeleteIcon(project));
+
+  container.appendChild(clone);
 }
 
 async function moveProjectToStatus(project, newStatus) {
@@ -244,7 +248,7 @@ function makeBookmarkDiv(bookmark) {
     deleteIcon: ".bookmark-delete-icon",
   });
 
-  icon.className = getIconClass(bookmark.url);
+  icon.className = 'fa fa-link';
   link.href = bookmark.url;
   link.textContent = bookmark.title;
   urlText.textContent = bookmark.url;
@@ -280,15 +284,6 @@ function makeResourceButton(project) {
   });
 
   return block;
-}
-
-function getIconClass(url) {
-  if (!url) return "fa fa-link";
-  if (url.includes("docs.google.com/document")) return "fa fa-file-text";
-  if (url.includes("docs.google.com/presentation")) return "fa fa-desktop";
-  if (url.includes("g3doc.corp.google.com")) return "fa fa-book";
-  if (url.includes("buganizer.corp.google.com")) return "fa fa-bug";
-  return "fa fa-link";
 }
 
 function makeEditable(el, currentValue, onSave) {
@@ -360,11 +355,15 @@ function fetchTemplateParts(templateId, selectors = {}) {
   const template = document.getElementById(templateId);
   if (!template) throw new Error(`Template #${templateId} not found`);
   const clone = template.content.cloneNode(true);
-  const refs = {};
-  for (const [key, sel] of Object.entries(selectors)) {
-    refs[key] = clone.querySelector(sel);
+  const parts = {};
+  for (const [key, selector] of Object.entries(selectors)) {
+    const el = clone.querySelector(selector);
+    if (!el) {
+      console.warn(`Selector "${selector}" not found in template "${templateId}"`);
+    }
+    parts[key] = el;
   }
-  return { clone, ...refs };
+  return { clone, ...parts };
 }
 
 function parseProjectName(name) {
