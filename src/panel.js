@@ -1,5 +1,9 @@
 const PROJECTS_FOLDER_NAME = "MyProjects";
-const PROJECT_STATUSES = ["active", "completed", "paused", "abandoned"];
+const PROJECT_STATUSES = {
+  active: "🟢",
+  completed: "✔️",
+  archived: "📦",
+};
 const DEFAULT_PROJECT_NAME = "New Project";
 const DEFAULT_NOTE = "default note";
 const DEFAULT_RESOURCE_NAME = "Resource";
@@ -43,7 +47,6 @@ async function ensureFolder(folderName) {
   });
 }
 
-// Load all projects grouped by statuses
 async function loadProjects(selectProjectId = null) {
   const listContainer = document.getElementById("project-lists");
   listContainer.innerHTML = "";
@@ -53,31 +56,23 @@ async function loadProjects(selectProjectId = null) {
     chrome.bookmarks.getChildren(rootId, resolve)
   );
 
-  // Filter projects based on the showHiddenProjects flag
-  const projectsToRender = projects.filter((project) => {
-    const status = extractStatusFromName(project.title);
-    return showHiddenProjects || status === "active";
+  // Filter projects based on showHiddenProjects
+  const visibleProjects = projects.filter((project) => {
+    const statusEmoji = extractStatusFromName(project.title);
+    return showHiddenProjects || statusEmoji === PROJECT_STATUSES.active;
   });
 
-  // Render the projects grouped by status
-  const statusLists = {
-    active: document.createElement("ul"),
-    completed: document.createElement("ul"),
-    paused: document.createElement("ul"),
-    abandoned: document.createElement("ul"),
-  };
+  // Create a single list to contain all projects
+  const listElement = document.createElement("ul");
+  listElement.className = "project-list";
+  listContainer.appendChild(listElement);
 
-  Object.keys(statusLists).forEach((status) => {
-    statusLists[status].className = `project-list`;
-    statusLists[status].id = `project-list-${status}`;
-    const header = document.createElement("h3");
-    header.textContent = status.charAt(0).toUpperCase() + status.slice(1);
-    statusLists[status].appendChild(header);
-    listContainer.appendChild(statusLists[status]);
-  });
+  visibleProjects.forEach((project) => {
+    const { status: statusEmoji, name: titleNoEmoji } = parseProjectName(project.title);
+    const status = Object.keys(PROJECT_STATUSES).find(
+      (key) => PROJECT_STATUSES[key] === statusEmoji
+    ) || "active"; // Default to active
 
-  projectsToRender.forEach((project) => {
-    const status = extractStatusFromName(project.title);
     const li = document.createElement("li");
     li.className = `project-${status}`;
     li.textContent = project.title;
@@ -94,7 +89,7 @@ async function loadProjects(selectProjectId = null) {
       await renderProjectDetails(currentProject);
     });
 
-    statusLists[status].appendChild(li);
+    listElement.appendChild(li);
 
     if (selectProjectId && project.id === selectProjectId) {
       currentProject = {
@@ -110,8 +105,8 @@ async function loadProjects(selectProjectId = null) {
 
 // Extract status from the project name
 function extractStatusFromName(name) {
-  const match = PROJECT_STATUSES.find((status) => name.toLowerCase().startsWith(status));
-  return match || "active";
+  const statusEmoji = Object.values(PROJECT_STATUSES).find((emoji) => name.includes(emoji));
+  return statusEmoji || PROJECT_STATUSES.active; // Default to "active" if no status found
 }
 
 // Create a new project inside the "MyProjects" folder
@@ -119,7 +114,7 @@ async function createNewProject() {
   const rootId = await ensureFolder(PROJECTS_FOLDER_NAME);
 
   return new Promise((resolve) => {
-    const projectName = `${"active"} ${DEFAULT_PROJECT_NAME}`;  // Default status is "active"
+    const projectName = `${PROJECT_STATUSES.active} ${DEFAULT_PROJECT_NAME}`;  // Default status is "active" with 🟢 emoji
     chrome.bookmarks.create({ parentId: rootId, title: projectName }, async (project) => {
       await chrome.bookmarks.create({
         parentId: project.id,
@@ -146,30 +141,29 @@ async function renderProjectDetails(project) {
   const note = await getProjectNote(project.id);
 
   const title = document.createElement("h2");
-  title.textContent = project.name;
+  const { status: statusEmoji, name: titleNoEmoji } = parseProjectName(project.name);
+  title.textContent = titleNoEmoji;
   title.className = "clickable";
-  title.addEventListener("click", () =>
-    makeEditable(title, project.name, async (val) => {
-      const newStatus = extractStatusFromName(val);
-      const newProjectName = `${newStatus} ${val.replace(/^(\w+)\s/, "")}`;
+  title.addEventListener("click", () => {
+    makeEditable(title, titleNoEmoji, async (val) => {
+      const newProjectName = `${statusEmoji} ${val.trim()}`;
       await chrome.bookmarks.update(project.bookmarkId, { title: newProjectName });
       project.name = newProjectName;
       loadProjects(project.id);
-    })
-  );
+    });
+  });
   container.appendChild(title);
 
   const statusDiv = document.createElement("div");
-  const status = extractStatusFromName(project.name);
-  statusDiv.textContent = `Status: ${status}`;
+  statusDiv.textContent = `Status: ${statusEmoji}`; // Display emoji directly
   statusDiv.className = "clickable";
   statusDiv.addEventListener("click", async () => {
     const select = document.createElement("select");
-    PROJECT_STATUSES.forEach((s) => {
+    Object.keys(PROJECT_STATUSES).forEach((status) => {
       const opt = document.createElement("option");
-      opt.value = s;
-      opt.textContent = s;
-      if (s === status) opt.selected = true;
+      opt.value = status;
+      opt.textContent = `${PROJECT_STATUSES[status]} ${status}`;
+      if (statusEmoji === PROJECT_STATUSES[status]) opt.selected = true;
       select.appendChild(opt);
     });
 
@@ -205,7 +199,9 @@ async function renderProjectDetails(project) {
 
 // Move project between status folders
 async function moveProjectToStatus(project, newStatus) {
-  const newProjectName = `${newStatus} ${project.name.replace(/^(\w+)\s/, "")}`;
+  const newStatusEmoji = PROJECT_STATUSES[newStatus] || PROJECT_STATUSES.active;
+  const { status: oldStatus, name: titleNoEmoji } = parseProjectName(project.name);
+  const newProjectName = `${newStatusEmoji} ${titleNoEmoji}`
   await chrome.bookmarks.update(project.bookmarkId, { title: newProjectName });
 }
 
@@ -487,4 +483,23 @@ function fetchTemplateParts(templateId, selectors = {}) {
     refs[key] = clone.querySelector(sel);
   }
   return { clone, ...refs };
+}
+
+
+
+function parseProjectName(name) {
+  const statusRegex = /^(\u{1F7E2}|\u{2714}\u{FE0F}|\u{1F4E6})\s*(.*?)\s*$/u;
+  const match = name.match(statusRegex);
+  if (match) {
+    return {
+      status: match[1],  // 🟢, ✔️, 📦
+      name: match[2]     // project name without status
+    };
+  } else {
+    // Default to active if no status found
+    return {
+      status: "🟢",
+      name: name
+    };
+  }
 }
