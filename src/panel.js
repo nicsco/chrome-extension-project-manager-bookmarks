@@ -53,6 +53,18 @@ async function ensureFolder(folderName) {
 }
 
 async function loadProjects(selectProjectId = null) {
+
+  let projectSelected = false; 
+  const renderProject = async (project) => {
+    projectSelected = true;
+    const p = { 
+      id: project.id,
+      bookmarkId: project.id,
+      name: project.title
+    };
+    await renderProjectDetails(p);
+  };
+
   const listContainer = document.getElementById("project-lists");
   listContainer.innerHTML = "";
 
@@ -69,7 +81,7 @@ async function loadProjects(selectProjectId = null) {
   list.className = "project-list";
   listContainer.appendChild(list);
 
-  visibleProjects.forEach((project) => {
+  for (const project of visibleProjects) {
     const { status: emoji, name: nameOnly } = parseProjectName(project.title);
     const statusKey = Object.keys(PROJECT_STATUSES).find((k) => PROJECT_STATUSES[k] === emoji) || "active";
 
@@ -79,22 +91,22 @@ async function loadProjects(selectProjectId = null) {
     li.dataset.projectId = project.id;
 
     li.addEventListener("click", async () => {
-      currentProject = { id: project.id, bookmarkId: project.id, name: project.title, status: statusKey };
+      currentProject = { id: project.id, bookmarkId: project.id, name: project.title };
       await renderProjectDetails(currentProject);
     });
 
     list.appendChild(li);
 
     if (selectProjectId === project.id) {
-      currentProject = { 
-        id: project.id,
-        bookmarkId: project.id,
-        name: project.title,
-        status: statusKey
-      };
-      renderProjectDetails(currentProject);
+      await renderProject(project);
     }
-  });
+    
+  };
+
+  if (!projectSelected && visibleProjects.length > 0) {
+    const firstProject = visibleProjects[0];
+    await renderProject(firstProject);
+  }
 }
 
 function extractStatusFromName(name) {
