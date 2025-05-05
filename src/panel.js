@@ -23,7 +23,11 @@ let showHiddenProjects = true;
 
 document.addEventListener("DOMContentLoaded", async () => {
   await ensureFolder(PROJECTS_FOLDER_NAME);
-  await loadProjects();
+
+  chrome.storage.local.get(['lastOpenedProjectId'], async (result) => {
+    const lastId = result.lastOpenedProjectId;
+    await loadProjects(lastId);
+  });
 
   document.getElementById("add-project").addEventListener("click", async () => {
     const newProject = await createNewProject();
@@ -110,7 +114,27 @@ async function createNewProject() {
   });
 }
 
+async function bookmarkExists(bookmarkId) {
+  try {
+    const [bookmark] = await new Promise((resolve) =>
+      chrome.bookmarks.get(bookmarkId, resolve)
+    );
+    return !!bookmark;
+  } catch {
+    return false;
+  }
+}
+
 async function renderProjectDetails(project) {
+  const exists = await bookmarkExists(project.bookmarkId);
+  if (!exists) {
+    console.warn(`Project with ID ${project.bookmarkId} no longer exists.`);
+    chrome.storage.local.remove("lastOpenedProjectId");
+    return;
+  }
+
+  chrome.storage.local.set({ lastOpenedProjectId: project.id });
+
   const container = document.getElementById("project-details");
   container.innerHTML = "";
 
@@ -352,7 +376,14 @@ function createDeleteProjectIcon(project) {
 
   icon.addEventListener("click", async () => {
     if (!confirm(`Delete project "${project.name}"?`)) return;
-    await chrome.bookmarks.removeTree(project.bookmarkId);
+
+    try {
+      await chrome.bookmarks.removeTree(project.bookmarkId);
+    } catch (error) {
+      console.warn(`Failed to delete project "${project.name}" with ID ${project.bookmarkId}:`, error);
+    }
+
+    // Regardless of success/failure, update the UI
     currentProject = null;
     document.getElementById("project-details").innerHTML = "";
     loadProjects();
