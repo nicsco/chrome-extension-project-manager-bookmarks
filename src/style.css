@@ -104,8 +104,8 @@ body {
 }
 
 .project-status {
-  font-size: 2em;
-  margin-top: 10px;
+  font-size: 1.5em;
+  margin-top: 0.8em;
 }
 
 .project-title-input {
@@ -215,6 +215,7 @@ body {
   cursor: pointer;
   transition: background-color 0.2s;
   margin-top: 10px;
+  width: 100px;
 }
 
 .add-resource-block:hover {
@@ -323,4 +324,19 @@ body {
 .bookmark-item:hover .bookmark-edit-icon:hover,
 .bookmark-item:hover .bookmark-delete-icon:hover {
   color: #e00;
+}
+
+
+/* ------------------------------
+   Badges
+------------------------------ */
+.badge {
+  border-radius: .25rem;
+  background-color: #1f2937;
+  color: #f3f4f6;
+}
+
+.badge-blue {
+  background-color: #dbeafe;
+  color: #1e40af;
 }
