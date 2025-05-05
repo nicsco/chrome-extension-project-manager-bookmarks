@@ -128,7 +128,7 @@ async function renderProjectDetails(project) {
     footer: ".project-footer",
   });
 
-  const titleEl = createEditableElement("h2", cleanName, "project-title clickable", async (val) => {
+  const titleEl = createInlineEditableElement("h2", cleanName, "project-title clickable", async (val) => {
     const newName = `${emoji} ${val.trim()}`;
     const updated = await chrome.bookmarks.update(project.bookmarkId, { title: newName });
     project.name = updated.title;
@@ -139,7 +139,7 @@ async function renderProjectDetails(project) {
   const statusEl = createStatusEl(project, emoji);
   status.replaceWith(statusEl);
 
-  const noteEl = createEditableElement("div", note, "clickable project-note", async (val) => {
+  const noteEl = createInlineEditableElement("div", note, "clickable project-note", async (val) => {
     await saveProjectNote(project.id, val);
     await renderProjectDetails(project);
   }, { multiline: true });
@@ -150,8 +150,8 @@ async function renderProjectDetails(project) {
     resourcesEl.appendChild(block);
   }
 
-  footer.appendChild(makeResourceButton(project));
-  footer.appendChild(makeProjectDeleteIcon(project));
+  footer.appendChild(createAddResourceButton(project));
+  footer.appendChild(createDeleteProjectIcon(project));
 
   container.appendChild(clone);
 }
@@ -190,7 +190,7 @@ async function makeResourceBlock(resource, project) {
 
   title.textContent = resource.title;
   title.addEventListener("click", () =>
-    makeEditable(title, resource.title, async (val) => {
+    enableInlineEditing(title, resource.title, async (val) => {
       await chrome.bookmarks.update(resource.id, { title: val });
       await renderProjectDetails(project);
     })
@@ -213,7 +213,7 @@ async function makeResourceBlock(resource, project) {
     chrome.bookmarks.getChildren(resource.id, resolve)
   );
   bookmarks.forEach((bm) => {
-    if (bm.url) container.appendChild(makeBookmarkDiv(bm));
+    if (bm.url) container.appendChild(renderBookmarkItem(bm));
   });
 
   deleteIcon.addEventListener("click", async () => {
@@ -225,7 +225,7 @@ async function makeResourceBlock(resource, project) {
   return clone.firstElementChild;
 }
 
-function makeBookmarkDiv(bookmark) {
+function renderBookmarkItem(bookmark) {
   const {
     clone, icon, link, urlText, editIcon, deleteIcon,
   } = fetchTemplateParts("bookmark-template", {
@@ -242,7 +242,7 @@ function makeBookmarkDiv(bookmark) {
   urlText.textContent = bookmark.url;
 
   editIcon.addEventListener("click", () => {
-    makeEditable(link, bookmark.title, async (val) => {
+    enableInlineEditing(link, bookmark.title, async (val) => {
       await chrome.bookmarks.update(bookmark.id, { title: val });
       await renderProjectDetails(currentProject);
     });
@@ -257,7 +257,7 @@ function makeBookmarkDiv(bookmark) {
   return clone.firstElementChild;
 }
 
-function makeResourceButton(project) {
+function createAddResourceButton(project) {
   const block = document.createElement("div");
   block.className = "add-resource-block";
   block.innerHTML = `<i class="fa fa-plus"></i><span>Add Resource</span>`;
@@ -274,7 +274,7 @@ function makeResourceButton(project) {
   return block;
 }
 
-function makeEditable(el, currentValue, onSave, options = {}) {
+function enableInlineEditing(el, currentValue, onSave, options = {}) {
   const {
     multiline = false,
     className = "project-title-input"
@@ -306,12 +306,12 @@ function makeEditable(el, currentValue, onSave, options = {}) {
   input.focus();
 }
 
-function createEditableElement(tag, text, className, onSave, options = {}) {
+function createInlineEditableElement(tag, text, className, onSave, options = {}) {
   const el = document.createElement(tag);
   el.className = className;
   el.textContent = text;
   el.style.whiteSpace = "pre-wrap";
-  el.addEventListener("click", () => makeEditable(el, text, onSave, options));
+  el.addEventListener("click", () => enableInlineEditing(el, text, onSave, options));
   return el;
 }
 
@@ -345,7 +345,7 @@ function createStatusEl(project, emoji) {
   return statusDiv;
 }
 
-function makeProjectDeleteIcon(project) {
+function createDeleteProjectIcon(project) {
   const icon = document.createElement("i");
   icon.title = "Delete this project";
   icon.className = "fa fa-trash-o project-delete-icon";
