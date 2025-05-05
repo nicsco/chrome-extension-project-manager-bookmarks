@@ -139,10 +139,10 @@ async function renderProjectDetails(project) {
   const statusEl = createStatusEl(project, emoji);
   status.replaceWith(statusEl);
 
-  const noteEl = createEditableElement("p", note, "clickable", async (val) => {
+  const noteEl = createEditableElement("div", note, "clickable project-note", async (val) => {
     await saveProjectNote(project.id, val);
     await renderProjectDetails(project);
-  });
+  }, { multiline: true });
   notes.appendChild(noteEl);
 
   for (const res of resources) {
@@ -274,11 +274,17 @@ function makeResourceButton(project) {
   return block;
 }
 
-function makeEditable(el, currentValue, onSave) {
-  const input = document.createElement("input");
-  input.type = "text";
+function makeEditable(el, currentValue, onSave, options = {}) {
+  const {
+    multiline = false,
+    className = "project-title-input"
+  } = options;
+
+  const input = multiline ? document.createElement("textarea") : document.createElement("input");
+  if (!multiline) input.type = "text";
+
   input.value = currentValue;
-  input.className = "project-title-input";
+  input.className = className;
 
   const finishEdit = () => {
     const val = input.value.trim();
@@ -292,7 +298,7 @@ function makeEditable(el, currentValue, onSave) {
 
   input.addEventListener("blur", finishEdit);
   input.addEventListener("keydown", (e) => {
-    if (e.key === "Enter") input.blur();
+    if (!multiline && e.key === "Enter") input.blur();
     if (e.key === "Escape") revert();
   });
 
@@ -300,11 +306,12 @@ function makeEditable(el, currentValue, onSave) {
   input.focus();
 }
 
-function createEditableElement(tag, text, className, onSave) {
+function createEditableElement(tag, text, className, onSave, options = {}) {
   const el = document.createElement(tag);
   el.className = className;
   el.textContent = text;
-  el.addEventListener("click", () => makeEditable(el, text, onSave));
+  el.style.whiteSpace = "pre-wrap";
+  el.addEventListener("click", () => makeEditable(el, text, onSave, options));
   return el;
 }
 
