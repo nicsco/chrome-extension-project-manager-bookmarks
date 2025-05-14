@@ -16,10 +16,12 @@
       "48": "icons/icon48.png",
       "128": "icons/icon128.png"
     },
-    "default_title": "Bookmarks Projects Manager"
+    "default_title": "Bookmarks Projects Manager",
+    "default_panel": "panel.html"
   },
   "background": {
-    "service_worker": "background.js"
+    "service_worker": "background.js",
+    "type": "module"
   },
   "side_panel": {
     "default_path": "panel.html"
