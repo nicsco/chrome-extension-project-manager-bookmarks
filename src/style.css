@@ -266,10 +266,17 @@ body {
 }
 
 /* Bookmark icon */
-.bookmark-item i.fa-link {
+.bookmark-item i.fa-link.bookmark-fallback-icon {
   font-size: 18px;
-  margin-top: 4px;
+  margin: 4px 8px 0 0;
   color: #555;
+}
+
+.bookmark-favicon {
+  width: 16px;
+  height: 16px;
+  margin: 4px 8px 0 0;
+  vertical-align: middle;
 }
 
 /* Text container */

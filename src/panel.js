@@ -244,14 +244,23 @@ async function makeResourceBlock (resource, project) {
 function renderBookmarkItem (bookmark) {
   const { clone, icon, link, urlText, editIcon, deleteIcon } =
     fetchTemplateParts('bookmark-template', {
-      icon: 'i',
+      icon: '.bookmark-fallback-icon',
       link: '.bookmark-title',
       urlText: '.bookmark-url',
       editIcon: '.bookmark-edit-icon',
       deleteIcon: '.bookmark-delete-icon'
     })
 
-  icon.className = 'fa fa-link'
+  const favicon = document.createElement('img')
+  favicon.src = `https://www.google.com/s2/favicons?sz=32&domain_url=${encodeURIComponent(
+    bookmark.url
+  )}`
+  favicon.alt = 'favicon'
+  favicon.className = 'bookmark-favicon'
+  favicon.onload = () => {
+    icon.replaceWith(favicon)
+  }
+
   link.href = bookmark.url
   link.textContent = bookmark.title
   urlText.textContent = bookmark.url
