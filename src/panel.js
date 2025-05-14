@@ -299,6 +299,7 @@ function createDeleteProjectIcon (project) {
 
     try {
       await bookmarks.removeTree(project.bookmarkId)
+      await storage.remove(project.bookmarkId, 'sync')
     } catch (error) {
       console.warn(
         `Failed to delete project "${project.name}" with ID ${project.bookmarkId}:`,
