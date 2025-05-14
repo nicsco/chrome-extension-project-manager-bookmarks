@@ -266,6 +266,7 @@ body {
 }
 
 /* Bookmark icon */
+.bookmark-item i.fa-cog.bookmark-fallback-icon,
 .bookmark-item i.fa-link.bookmark-fallback-icon {
   font-size: 18px;
   margin: 4px 8px 0 0;

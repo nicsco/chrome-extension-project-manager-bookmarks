@@ -251,14 +251,19 @@ function renderBookmarkItem (bookmark) {
       deleteIcon: '.bookmark-delete-icon'
     })
 
-  const favicon = document.createElement('img')
-  favicon.src = `https://www.google.com/s2/favicons?sz=32&domain_url=${encodeURIComponent(
-    bookmark.url
-  )}`
-  favicon.alt = 'favicon'
-  favicon.className = 'bookmark-favicon'
-  favicon.onload = () => {
-    icon.replaceWith(favicon)
+  if (bookmark.url.startsWith('chrome://')) {
+    icon.classList.remove('fa-link')
+    icon.classList.add('fa-cog')
+  } else {
+    const favicon = document.createElement('img')
+    favicon.src = `https://www.google.com/s2/favicons?sz=32&domain_url=${encodeURIComponent(
+      bookmark.url
+    )}`
+    favicon.alt = 'favicon'
+    favicon.className = 'bookmark-favicon'
+    favicon.onload = () => {
+      icon.replaceWith(favicon)
+    }
   }
 
   link.href = bookmark.url
