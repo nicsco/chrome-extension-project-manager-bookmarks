@@ -340,3 +340,12 @@ body {
   background-color: #dbeafe;
   color: #1e40af;
 }
+
+
+.dragging {
+  opacity: 0.5;
+}
+
+.project-resources .resource {
+  transition: transform 0.2s ease;
+}

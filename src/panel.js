@@ -191,6 +191,36 @@ async function renderProjectDetails(project) {
     resourcesEl.appendChild(block)
   }
 
+  resourcesEl.addEventListener('dragover', (e) => {
+    e.preventDefault();
+    const afterElement = getDragAfterElement(resourcesEl, e.clientY);
+    const dragging = document.querySelector('.dragging');
+    if (!dragging) return;
+  
+    if (!afterElement) {
+      resourcesEl.appendChild(dragging);
+    } else {
+      resourcesEl.insertBefore(dragging, afterElement);
+    }
+  });
+  
+  resourcesEl.addEventListener('drop', async () => {
+    const dragging = document.querySelector('.dragging');
+    if (!dragging) return;
+  
+    const draggedId = dragging.dataset.resourceId;
+    const siblingIds = [...resourcesEl.children].map(el => el.dataset.resourceId);
+  
+    for (let i = 0; i < siblingIds.length; i++) {
+      if (siblingIds[i] === draggedId) {
+        await bookmarks.move(draggedId, { index: i });
+      }
+    }
+  
+    dragging.classList.remove('dragging');
+  });
+  
+
   footer.appendChild(createAddResourceButton(project))
   footer.appendChild(createDeleteProjectIcon(project))
 
@@ -245,6 +275,20 @@ async function makeResourceBlock(resource, project) {
     await renderProjectDetails(project)
   })
 
+  const resourceEl = clone.firstElementChild;
+  resourceEl.draggable = true;
+  resourceEl.dataset.resourceId = resource.id;
+
+  resourceEl.addEventListener('dragstart', (e) => {
+    e.dataTransfer.setData('text/plain', resource.id);
+    e.dataTransfer.effectAllowed = 'move';
+    resourceEl.classList.add('dragging');
+  });
+  
+  resourceEl.addEventListener('dragend', () => {
+    resourceEl.classList.remove('dragging');
+  });
+    
   return clone.firstElementChild
 }
 
@@ -458,4 +502,18 @@ function saveProjectNote(id, note) {
 async function getProjectNote(id) {
   const result = await storage.get([id])
   return result[id]?.note || ''
+}
+
+function getDragAfterElement(container, y) {
+  const draggableElements = [...container.querySelectorAll('[draggable]:not(.dragging)')];
+
+  return draggableElements.reduce((closest, child) => {
+    const box = child.getBoundingClientRect();
+    const offset = y - box.top - box.height / 2;
+    if (offset < 0 && offset > closest.offset) {
+      return { offset, element: child };
+    } else {
+      return closest;
+    }
+  }, { offset: Number.NEGATIVE_INFINITY }).element;
 }

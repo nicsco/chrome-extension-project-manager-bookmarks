@@ -37,6 +37,15 @@ export const bookmarks = {
       )
     ),
 
+  move: (id, destination) =>
+    new Promise((resolve, reject) =>
+      chrome.bookmarks.move(id, destination, result =>
+        chrome.runtime.lastError
+          ? reject(chrome.runtime.lastError)
+          : resolve(result)
+      )
+    ),
+
   remove: id =>
     new Promise((resolve, reject) =>
       chrome.bookmarks.remove(id, () =>
