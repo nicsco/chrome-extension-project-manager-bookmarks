@@ -198,11 +198,12 @@ async function renderProjectDetails(project) {
 }
 
 async function makeResourceBlock(resource, project) {
-  const { clone, title, addIcon, openIcon, deleteIcon, container } =
+  const { clone, title, addIcon, openIcon, deleteIcon, toggleIcon, container } =
     fetchTemplateParts('resource-template', {
       title: '.resource-title',
-      addIcon: '.fa-star-o',
-      openIcon: '.fa-external-link',
+      addIcon: '.action-add-bookmark',
+      openIcon: '.action-open-all',
+      toggleIcon: '.action-toggle',
       deleteIcon: '.resource-delete-icon',
       container: '.resource-container'
     })
@@ -226,6 +227,12 @@ async function makeResourceBlock(resource, project) {
     const urls = bookmarksList.filter(bm => bm.url).map(bm => bm.url)
     if (urls.length) chrome.windows.create({ url: urls, focused: true })
   })
+
+  toggleIcon.addEventListener('click', () => {
+    container.classList.toggle('hidden');
+    toggleIcon.classList.toggle('fa-compress');
+    toggleIcon.classList.toggle('fa-expand');
+  });
 
   const bookmarksList = await bookmarks.getChildren(resource.id)
   bookmarksList.forEach(bm => {

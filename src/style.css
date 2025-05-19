@@ -11,6 +11,11 @@
   background-color: #f0f0f0;
 }
 
+.hidden {
+  visibility: hidden !important;
+  display: none !important;
+}
+
 /* ------------------------------
    General Layout & Structure
 ------------------------------ */
@@ -194,7 +199,6 @@ body {
   color: #e00;
 }
 
-
 #add-resource-btn {
   display: inline-block;
   margin-top: 10px;
@@ -228,20 +232,6 @@ body {
 .add-resource-block i {
   color: #555;
   font-size: 1.1em;
-}
-
-.resource-footer {
-  display: flex;
-  justify-content: flex-end;
-  margin-top: 5px;
-}
-
-.resource-delete-icon {
-  cursor: pointer;
-}
-
-.resource-delete-icon:hover {
-  color: #e00;
 }
 
 /* ------------------------------
