@@ -182,11 +182,12 @@ body {
   flex-grow: 1;
   font-size: 1.3em;
   font-weight: 100;
+  margin: 0;
 }
 
 .resource-header i {
   cursor: pointer;
-  margin: 10px 0 0 4px;
+  margin: 8px 4px 0 4px;
 }
 
 .resource-header i:hover {
