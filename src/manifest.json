@@ -6,6 +6,7 @@
   "minimum_chrome_version": "116",
   "permissions": [
     "bookmarks",
+    "favicon",
     "sidePanel",
     "storage",
     "tabs"

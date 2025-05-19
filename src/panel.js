@@ -1,5 +1,5 @@
 // panel.js
-import { bookmarks, storage } from './chrome-api.js'
+import { bookmarks, favicon, storage } from './chrome-api.js'
 
 const PROJECTS_FOLDER_NAME = 'MyProjects'
 const PROJECT_STATUSES = {
@@ -43,7 +43,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   })
 })
 
-async function ensureFolder (folderName) {
+async function ensureFolder(folderName) {
   const results = await bookmarks.search({ title: folderName })
   if (results.length) return results[0].id
 
@@ -52,7 +52,7 @@ async function ensureFolder (folderName) {
   return folder.id
 }
 
-async function loadProjects (selectProjectId = null) {
+async function loadProjects(selectProjectId = null) {
   let projectSelected = false
   const renderProject = async project => {
     projectSelected = true
@@ -112,7 +112,7 @@ async function loadProjects (selectProjectId = null) {
   }
 }
 
-async function createNewProject () {
+async function createNewProject() {
   const rootId = await ensureFolder(PROJECTS_FOLDER_NAME)
   const title = `${PROJECT_STATUSES.active} ${DEFAULTS.projectName}`
   const project = await bookmarks.create({ parentId: rootId, title })
@@ -121,7 +121,7 @@ async function createNewProject () {
   return { id: project.id, bookmarkId: project.id, name: title }
 }
 
-async function bookmarkExists (bookmarkId) {
+async function bookmarkExists(bookmarkId) {
   try {
     const [bookmark] = await bookmarks.get(bookmarkId)
     return !!bookmark
@@ -130,7 +130,7 @@ async function bookmarkExists (bookmarkId) {
   }
 }
 
-async function renderProjectDetails (project) {
+async function renderProjectDetails(project) {
   const exists = await bookmarkExists(project.bookmarkId)
   if (!exists) {
     console.warn(`Project with ID ${project.bookmarkId} no longer exists.`)
@@ -197,7 +197,7 @@ async function renderProjectDetails (project) {
   container.appendChild(clone)
 }
 
-async function makeResourceBlock (resource, project) {
+async function makeResourceBlock(resource, project) {
   const { clone, title, addIcon, openIcon, deleteIcon, container } =
     fetchTemplateParts('resource-template', {
       title: '.resource-title',
@@ -241,7 +241,7 @@ async function makeResourceBlock (resource, project) {
   return clone.firstElementChild
 }
 
-function renderBookmarkItem (bookmark) {
+function renderBookmarkItem(bookmark) {
   const { clone, icon, link, urlText, editIcon, deleteIcon } =
     fetchTemplateParts('bookmark-template', {
       icon: '.bookmark-fallback-icon',
@@ -255,14 +255,12 @@ function renderBookmarkItem (bookmark) {
     icon.classList.remove('fa-link')
     icon.classList.add('fa-cog')
   } else {
-    const favicon = document.createElement('img')
-    favicon.src = `https://www.google.com/s2/favicons?sz=32&domain_url=${encodeURIComponent(
-      bookmark.url
-    )}`
-    favicon.alt = 'favicon'
-    favicon.className = 'bookmark-favicon'
-    favicon.onload = () => {
-      icon.replaceWith(favicon)
+    const f = document.createElement('img')
+    f.src = favicon.get(bookmark.url);
+    f.alt = 'favicon'
+    f.className = 'bookmark-favicon'
+    f.onload = () => {
+      icon.replaceWith(f)
     }
   }
 
@@ -286,7 +284,7 @@ function renderBookmarkItem (bookmark) {
   return clone.firstElementChild
 }
 
-function createAddResourceButton (project) {
+function createAddResourceButton(project) {
   const block = document.createElement('div')
   block.className = 'add-resource-block'
   block.innerHTML = `<i class="fa fa-plus"></i><span>Add Resource</span>`
@@ -303,7 +301,7 @@ function createAddResourceButton (project) {
   return block
 }
 
-function createDeleteProjectIcon (project) {
+function createDeleteProjectIcon(project) {
   const icon = document.createElement('i')
   icon.title = 'Delete this project'
   icon.className = 'fa fa-trash-o project-delete-icon'
@@ -329,7 +327,7 @@ function createDeleteProjectIcon (project) {
   return icon
 }
 
-function enableInlineEditing (el, currentValue, onSave, options = {}) {
+function enableInlineEditing(el, currentValue, onSave, options = {}) {
   const { multiline = false, className = 'project-title-input' } = options
 
   const input = multiline
@@ -360,7 +358,7 @@ function enableInlineEditing (el, currentValue, onSave, options = {}) {
   input.focus()
 }
 
-function createInlineEditableElement (
+function createInlineEditableElement(
   tag,
   text,
   className,
@@ -377,7 +375,7 @@ function createInlineEditableElement (
   return el
 }
 
-function createStatusEl (project, emoji) {
+function createStatusEl(project, emoji) {
   const statusDiv = document.createElement('div')
   statusDiv.textContent = emoji
   statusDiv.className = 'project-status clickable'
@@ -407,14 +405,14 @@ function createStatusEl (project, emoji) {
   return statusDiv
 }
 
-async function moveProjectToStatus (project, newStatus) {
+async function moveProjectToStatus(project, newStatus) {
   const emoji = PROJECT_STATUSES[newStatus] || PROJECT_STATUSES.active
   const { name } = parseProjectName(project.name)
   const newTitle = `${emoji} ${name}`
   await bookmarks.update(project.bookmarkId, { title: newTitle })
 }
 
-function getCurrentTab () {
+function getCurrentTab() {
   return new Promise(resolve =>
     chrome.tabs.query({ active: true, currentWindow: true }, ([tab]) =>
       resolve({ url: tab.url, title: tab.title })
@@ -422,7 +420,7 @@ function getCurrentTab () {
   )
 }
 
-function fetchTemplateParts (templateId, selectors = {}) {
+function fetchTemplateParts(templateId, selectors = {}) {
   const template = document.getElementById(templateId)
   if (!template) throw new Error(`Template #${templateId} not found`)
   const clone = template.content.cloneNode(true)
@@ -438,7 +436,7 @@ function fetchTemplateParts (templateId, selectors = {}) {
   return { clone, ...parts }
 }
 
-function parseProjectName (name) {
+function parseProjectName(name) {
   const regex = /^(\u{1F7E2}|\u{2714}\u{FE0F}|\u{1F4E6})\s*(.*?)\s*$/u
   const match = name.match(regex)
   return match
@@ -446,11 +444,11 @@ function parseProjectName (name) {
     : { status: PROJECT_STATUSES.active, name }
 }
 
-function saveProjectNote (id, note) {
+function saveProjectNote(id, note) {
   return storage.set({ [id]: { note } })
 }
 
-async function getProjectNote (id) {
+async function getProjectNote(id) {
   const result = await storage.get([id])
   return result[id]?.note || ''
 }

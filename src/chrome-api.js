@@ -61,6 +61,15 @@ export const bookmarks = {
     )
 }
 
+export const favicon = {
+  get: (url, size = 32) => {
+    const faviconUrl = new URL(chrome.runtime.getURL("/_favicon/"));
+    faviconUrl.searchParams.set("pageUrl", url);
+    faviconUrl.searchParams.set("size", size.toString());
+    return faviconUrl.toString();
+  }
+}
+
 export const storage = {
   get: (keys, area = 'sync') =>
     new Promise((resolve, reject) =>
