@@ -109,11 +109,6 @@ body {
   flex-direction: row;
 }
 
-.project-status {
-  font-size: 1.5em;
-  margin-top: 0.8em;
-}
-
 .project-title-input {
   font-size: 1.2em;
   padding: 4px;

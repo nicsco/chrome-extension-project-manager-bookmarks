@@ -2,22 +2,9 @@
 import { bookmarks, favicon, storage } from './chrome-api.js'
 
 const PROJECTS_FOLDER_NAME = 'MyProjects'
-const PROJECT_STATUSES = {
-  active: '🟢',
-  completed: '✔️',
-  archived: '📦'
-}
-const PROJECT_STATUSES_SELECT = Object.entries(PROJECT_STATUSES).reduce(
-  (acc, [key, emoji]) => {
-    acc[key] = `${emoji} ${key}`
-    return acc
-  },
-  {}
-)
 
 const DEFAULTS = {
   projectName: 'New Project',
-  statusKey: 'active',
   note: 'default note',
   resourceName: 'Resource'
 }
@@ -71,9 +58,7 @@ async function loadProjects(selectProjectId = null) {
   const projects = await bookmarks.getChildren(rootId)
 
   const visibleProjects = projects.filter(
-    project =>
-      showHiddenProjects ||
-      parseProjectName(project.title).status === PROJECT_STATUSES.active
+    project =>   showHiddenProjects 
   )
 
   const list = document.createElement('ul')
@@ -81,13 +66,7 @@ async function loadProjects(selectProjectId = null) {
   listContainer.appendChild(list)
 
   for (const project of visibleProjects) {
-    const { status: emoji } = parseProjectName(project.title)
-    const statusKey =
-      Object.keys(PROJECT_STATUSES).find(k => PROJECT_STATUSES[k] === emoji) ||
-      'active'
-
     const li = document.createElement('li')
-    li.className = `project-${statusKey}`
     li.textContent = project.title
     li.dataset.projectId = project.id
 
@@ -114,7 +93,7 @@ async function loadProjects(selectProjectId = null) {
 
 async function createNewProject() {
   const rootId = await ensureFolder(PROJECTS_FOLDER_NAME)
-  const title = `${PROJECT_STATUSES.active} ${DEFAULTS.projectName}`
+  const title = DEFAULTS.projectName
   const project = await bookmarks.create({ parentId: rootId, title })
   await bookmarks.create({ parentId: project.id, title: DEFAULTS.resourceName })
   await saveProjectNote(project.id, DEFAULTS.note)
@@ -145,12 +124,10 @@ async function renderProjectDetails(project) {
 
   const resources = await bookmarks.getChildren(project.bookmarkId)
   const note = await getProjectNote(project.id)
-  const { status: emoji, name: cleanName } = parseProjectName(project.name)
 
-  const { clone, title, status, notes, resourcesEl, footer } =
+  const { clone, title, notes, resourcesEl, footer } =
     fetchTemplateParts('project-details-template', {
       title: '.project-title',
-      status: '.project-status',
       notes: '.project-notes',
       resourcesEl: '.project-resources',
       footer: '.project-footer'
@@ -158,10 +135,10 @@ async function renderProjectDetails(project) {
 
   const titleEl = createInlineEditableElement(
     'h2',
-    cleanName,
+    project.name,
     'project-title clickable',
     async val => {
-      const newName = `${emoji} ${val.trim()}`
+      const newName = val.trim()
       const updated = await bookmarks.update(project.bookmarkId, {
         title: newName
       })
@@ -170,9 +147,6 @@ async function renderProjectDetails(project) {
     }
   )
   title.replaceWith(titleEl)
-
-  const statusEl = createStatusEl(project, emoji)
-  status.replaceWith(statusEl)
 
   const noteEl = createInlineEditableElement(
     'div',
@@ -426,43 +400,6 @@ function createInlineEditableElement(
   return el
 }
 
-function createStatusEl(project, emoji) {
-  const statusDiv = document.createElement('div')
-  statusDiv.textContent = emoji
-  statusDiv.className = 'project-status clickable'
-
-  statusDiv.addEventListener('click', () => {
-    const select = document.createElement('select')
-    Object.entries(PROJECT_STATUSES).forEach(([key, symbol]) => {
-      const option = new Option(`${symbol} ${key}`, key)
-      if (symbol === emoji) option.selected = true
-      select.appendChild(option)
-    })
-
-    select.addEventListener('change', async () => {
-      await moveProjectToStatus(project, select.value)
-      await loadProjects(project.id)
-    })
-
-    select.addEventListener('blur', () => {
-      const selectedSymbol = PROJECT_STATUSES[select.value] || emoji
-      select.replaceWith(createStatusEl(project, selectedSymbol))
-    })
-
-    statusDiv.replaceWith(select)
-    select.focus()
-  })
-
-  return statusDiv
-}
-
-async function moveProjectToStatus(project, newStatus) {
-  const emoji = PROJECT_STATUSES[newStatus] || PROJECT_STATUSES.active
-  const { name } = parseProjectName(project.name)
-  const newTitle = `${emoji} ${name}`
-  await bookmarks.update(project.bookmarkId, { title: newTitle })
-}
-
 function getCurrentTab() {
   return new Promise(resolve =>
     chrome.tabs.query({ active: true, currentWindow: true }, ([tab]) =>
@@ -485,14 +422,6 @@ function fetchTemplateParts(templateId, selectors = {}) {
     parts[key] = el
   }
   return { clone, ...parts }
-}
-
-function parseProjectName(name) {
-  const regex = /^(\u{1F7E2}|\u{2714}\u{FE0F}|\u{1F4E6})\s*(.*?)\s*$/u
-  const match = name.match(regex)
-  return match
-    ? { status: match[1], name: match[2] }
-    : { status: PROJECT_STATUSES.active, name }
 }
 
 function saveProjectNote(id, note) {
