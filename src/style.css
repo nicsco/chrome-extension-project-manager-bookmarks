@@ -43,6 +43,7 @@ body {
 }
 
 #right-pane {
+  background: #def;
   flex: 1;
   padding: 10px;
   overflow-y: auto;
@@ -167,9 +168,10 @@ body {
    Resources Section
 ------------------------------ */
 .resource {
+  background-color: #fff;
+  border-radius: 8px;
   margin-bottom: 20px;
   padding: 10px;
-  background-color: #fff;
 }
 
 .resource-header {
@@ -235,18 +237,18 @@ body {
 .resource-container {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 8px;
   margin-top: 10px;
 }
 
 .bookmark-item {
-  display: flex;
   align-items: flex-start;
-  gap: 8px;
-  padding: 6px;
   border-radius: 4px;
-  position: relative;
   cursor: pointer;
+  display: flex;
+  gap: 8px;
+  padding: 2px;
+  position: relative;
 }
 
 .bookmark-item:hover {
@@ -257,14 +259,14 @@ body {
 .bookmark-item i.fa-cog.bookmark-fallback-icon,
 .bookmark-item i.fa-link.bookmark-fallback-icon {
   font-size: 18px;
-  margin: 4px 8px 0 0;
+  margin: 0px 4px 0 8px;
   color: #555;
 }
 
 .bookmark-favicon {
   width: 16px;
   height: 16px;
-  margin: 4px 8px 0 0;
+  margin: 0px 4px 0 8px;
   vertical-align: middle;
 }
 
