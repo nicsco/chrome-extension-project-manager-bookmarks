@@ -2,11 +2,10 @@
 import { bookmarks, favicon, storage } from './chrome-api.js'
 
 const PROJECTS_FOLDER_NAME = 'MyProjects'
-
-const DEFAULTS = {
-  projectName: 'New Project',
-  note: 'default note',
-  resourceName: 'Resource'
+const NEW_PROJECT_DEFAULTS = {
+  name: 'New Project',
+  note: 'Notes about the projects can be written here.\n\nMultiline-support is available.',
+  resourceName: 'This is a resource block!'
 }
 
 let currentProject = null
@@ -93,10 +92,10 @@ async function loadProjects(selectProjectId = null) {
 
 async function createNewProject() {
   const rootId = await ensureFolder(PROJECTS_FOLDER_NAME)
-  const title = DEFAULTS.projectName
+  const title = NEW_PROJECT_DEFAULTS.name
   const project = await bookmarks.create({ parentId: rootId, title })
-  await bookmarks.create({ parentId: project.id, title: DEFAULTS.resourceName })
-  await saveProjectNote(project.id, DEFAULTS.note)
+  await bookmarks.create({ parentId: project.id, title: NEW_PROJECT_DEFAULTS.resourceName })
+  await saveProjectNote(project.id, NEW_PROJECT_DEFAULTS.note)
   return { id: project.id, bookmarkId: project.id, name: title }
 }
 
