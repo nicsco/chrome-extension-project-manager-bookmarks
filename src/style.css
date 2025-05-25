@@ -346,3 +346,24 @@ body {
 .project-resources .resource {
   transition: transform 0.2s ease;
 }
+
+/* ------------------------------
+   Project Sections (Left Pane)
+------------------------------ */
+.project-section {
+  margin-bottom: 16px;
+}
+
+.project-section .section-title {
+  font-size: 0.95em;
+  font-weight: bold;
+  color: #333;
+  margin: 12px 0 6px;
+  padding-left: 6px;
+  border-left: 3px solid #ccc;
+}
+
+.project-section .project-list li {
+  padding-left: 16px;
+  /* indent under section title */
+}

@@ -30,65 +30,92 @@ document.addEventListener('DOMContentLoaded', async () => {
 })
 
 async function ensureFolder(folderName) {
-  const results = await bookmarks.search({ title: folderName })
-  if (results.length) return results[0].id
+  const results = await bookmarks.search({ title: folderName });
+  const existing = results.find(b => !b.url);
 
-  const folder = await bookmarks.create({ title: folderName })
-  if (!folder) throw new Error('Failed to create folder')
-  return folder.id
+  if (existing) return existing.id;
+
+  const folder = await bookmarks.create({ title: folderName });
+  if (!folder) throw new Error('Failed to create root folder');
+
+  // Create default sections
+  await bookmarks.create({ parentId: folder.id, title: 'active' });
+  await bookmarks.create({ parentId: folder.id, title: 'archive' });
+
+  return folder.id;
 }
 
 async function loadProjects(selectProjectId = null) {
-  let projectSelected = false
-  const renderProject = async project => {
-    projectSelected = true
-    const p = {
-      id: project.id,
-      bookmarkId: project.id,
-      name: project.title
-    }
-    await renderProjectDetails(p)
-  }
+  let projectSelected = false;
+  const listContainer = document.getElementById('project-lists');
+  listContainer.innerHTML = '';
 
-  const listContainer = document.getElementById('project-lists')
-  listContainer.innerHTML = ''
+  const rootId = await ensureFolder(PROJECTS_FOLDER_NAME);
+  const sections = await bookmarks.getChildren(rootId);
 
-  const rootId = await ensureFolder(PROJECTS_FOLDER_NAME)
-  const projects = await bookmarks.getChildren(rootId)
+  for (const section of sections) {
+    if (section.url) continue;
 
-  const visibleProjects = projects.filter(
-    project =>   showHiddenProjects 
-  )
+    const sectionBlock = document.createElement('div');
+    sectionBlock.className = 'project-section';
 
-  const list = document.createElement('ul')
-  list.className = 'project-list'
-  listContainer.appendChild(list)
+    const heading = document.createElement('h3');
+    heading.textContent = section.title;
+    heading.className = 'section-title';
+    sectionBlock.appendChild(heading);
 
-  for (const project of visibleProjects) {
-    const li = document.createElement('li')
-    li.textContent = project.title
-    li.dataset.projectId = project.id
+    const list = document.createElement('ul');
+    list.className = 'project-list';
+    sectionBlock.appendChild(list);
 
-    li.addEventListener('click', async () => {
-      currentProject = {
-        id: project.id,
-        bookmarkId: project.id,
-        name: project.title
+    const projects = await bookmarks.getChildren(section.id);
+    const visibleProjects = projects.filter(p => showHiddenProjects);
+
+    for (const project of visibleProjects) {
+      const li = document.createElement('li');
+      li.textContent = project.title;
+      li.dataset.projectId = project.id;
+
+      li.addEventListener('click', async () => {
+        currentProject = {
+          id: project.id,
+          bookmarkId: project.id,
+          name: project.title
+        };
+        await renderProjectDetails(currentProject);
+      });
+
+      list.appendChild(li);
+
+      if (selectProjectId === project.id) {
+        projectSelected = true;
+        await renderProjectDetails({
+          id: project.id,
+          bookmarkId: project.id,
+          name: project.title
+        });
       }
-      await renderProjectDetails(currentProject)
-    })
-
-    list.appendChild(li)
-
-    if (selectProjectId === project.id) {
-      await renderProject(project)
     }
+
+    listContainer.appendChild(sectionBlock);
   }
 
-  if (!projectSelected && visibleProjects.length > 0) {
-    await renderProject(visibleProjects[0])
+  if (!projectSelected) {
+    for (const section of sections) {
+      const projects = await bookmarks.getChildren(section.id);
+      const visibleProjects = projects.filter(p => showHiddenProjects);
+      if (visibleProjects.length > 0) {
+        await renderProjectDetails({
+          id: visibleProjects[0].id,
+          bookmarkId: visibleProjects[0].id,
+          name: visibleProjects[0].title
+        });
+        break;
+      }
+    }
   }
 }
+
 
 async function createNewProject() {
   const rootId = await ensureFolder(PROJECTS_FOLDER_NAME)
@@ -444,4 +471,20 @@ function getDragAfterElement(container, y) {
       return closest;
     }
   }, { offset: Number.NEGATIVE_INFINITY }).element;
+}
+
+
+function createSection(name) {
+  console.log(`createSection(${name}) - stub`);
+  // Future: bookmarks.create({ parentId: rootId, title: name });
+}
+
+function renameSection(id, newName) {
+  console.log(`renameSection(${id}, ${newName}) - stub`);
+  // Future: bookmarks.update(id, { title: newName });
+}
+
+function deleteSection(id) {
+  console.log(`deleteSection(${id}) - stub`);
+  // Future: bookmarks.removeTree(id);
 }
