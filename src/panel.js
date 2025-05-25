@@ -1,5 +1,6 @@
 // panel.js
 import { bookmarks, favicon, storage } from './chrome-api.js';
+import { notes as notesApi } from './notes.js';
 
 const PROJECTS_FOLDER_NAME = 'MyProjects';
 const NEW_PROJECT_DEFAULTS = {
@@ -124,7 +125,7 @@ async function createNewProject() {
     parentId: project.id,
     title: NEW_PROJECT_DEFAULTS.resourceName,
   });
-  await saveProjectNote(project.id, NEW_PROJECT_DEFAULTS.note);
+  await notesApi.saveImmediate(project.id, NEW_PROJECT_DEFAULTS.note);
   return { id: project.id, bookmarkId: project.id, name: title };
 }
 
@@ -183,7 +184,7 @@ async function renderProjectDetails(project) {
     note,
     'clickable project-note',
     async (val) => {
-      await saveProjectNote(project.id, val);
+      notesApi.save(project.id, val);
       await renderProjectDetails(project);
     },
     { multiline: true }
@@ -453,10 +454,6 @@ function fetchTemplateParts(templateId, selectors = {}) {
     parts[key] = el;
   }
   return { clone, ...parts };
-}
-
-function saveProjectNote(id, note) {
-  return storage.set({ [id]: { note } });
 }
 
 async function getProjectNote(id) {
