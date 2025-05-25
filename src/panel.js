@@ -54,9 +54,24 @@ async function loadProjects(selectProjectId = null) {
   const rootId = await ensureFolder(PROJECTS_FOLDER_NAME);
   const sections = await bookmarks.getChildren(rootId);
 
-  for (const section of sections) {
-    if (section.url) continue;
+  const validSections = [];
+  const otherItems = [];
 
+  for (const section of sections) {
+    if (section.url) {
+      otherItems.push(section);
+      continue;
+    }
+
+    if (['active', 'archive'].includes(section.title)) {
+      validSections.push(section);
+    } else {
+      otherItems.push(section);
+    }
+  }
+
+  // Render active & archive sections
+  for (const section of validSections) {
     const sectionBlock = document.createElement('div');
     sectionBlock.className = 'project-section';
 
@@ -101,8 +116,9 @@ async function loadProjects(selectProjectId = null) {
     listContainer.appendChild(sectionBlock);
   }
 
+  // Fallback if no selected project was found
   if (!projectSelected) {
-    for (const section of sections) {
+    for (const section of validSections) {
       const projects = await bookmarks.getChildren(section.id);
       const visibleProjects = projects.filter((p) => showHiddenProjects);
       if (visibleProjects.length > 0) {
@@ -114,6 +130,37 @@ async function loadProjects(selectProjectId = null) {
         break;
       }
     }
+  }
+
+  // Render "Other Items"
+  if (otherItems.length > 0) {
+    const otherBlock = document.createElement('div');
+    otherBlock.className = 'project-section';
+
+    const heading = document.createElement('h3');
+    heading.textContent = 'Other Items';
+    heading.className = 'section-title';
+    otherBlock.appendChild(heading);
+
+    const list = document.createElement('ul');
+    list.className = 'project-list';
+    otherBlock.appendChild(list);
+
+    for (const item of otherItems) {
+      const li = document.createElement('li');
+      li.className = 'other-bookmark-item';
+
+      const link = document.createElement('a');
+      link.textContent = item.title || '(No title)';
+      link.href = `chrome://bookmarks/?id=${item.id}`;
+      link.target = '_blank';
+      link.rel = 'noopener noreferrer';
+
+      li.appendChild(link);
+      list.appendChild(li);
+    }
+
+    listContainer.appendChild(otherBlock);
   }
 }
 
