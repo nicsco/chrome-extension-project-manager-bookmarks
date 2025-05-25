@@ -1,5 +1,5 @@
 {
-    "editor.formatOnSave": true,
-    "html.format.wrapLineLength": 0,
-    "prettier.printWidth": 120
+  "editor.formatOnSave": true,
+  "html.format.wrapLineLength": 0,
+  "editor.defaultFormatter": "esbenp.prettier-vscode"
 }

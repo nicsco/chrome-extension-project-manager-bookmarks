@@ -1,37 +1,37 @@
 // panel.js
-import { bookmarks, favicon, storage } from './chrome-api.js'
+import { bookmarks, favicon, storage } from './chrome-api.js';
 
-const PROJECTS_FOLDER_NAME = 'MyProjects'
+const PROJECTS_FOLDER_NAME = 'MyProjects';
 const NEW_PROJECT_DEFAULTS = {
   name: 'New Project',
   note: 'Notes about the projects can be written here.\n\nMultiline-support is available.',
-  resourceName: 'This is a resource block!'
-}
+  resourceName: 'This is a resource block!',
+};
 
-let currentProject = null
-let showHiddenProjects = true
+let currentProject = null;
+let showHiddenProjects = true;
 
 document.addEventListener('DOMContentLoaded', async () => {
-  await ensureFolder(PROJECTS_FOLDER_NAME)
+  await ensureFolder(PROJECTS_FOLDER_NAME);
 
-  const result = await storage.get(['lastOpenedProjectId'], 'local')
-  const lastId = result.lastOpenedProjectId
-  await loadProjects(lastId)
+  const result = await storage.get(['lastOpenedProjectId'], 'local');
+  const lastId = result.lastOpenedProjectId;
+  await loadProjects(lastId);
 
   document.getElementById('add-project').addEventListener('click', async () => {
-    const newProject = await createNewProject()
-    await loadProjects(newProject.id)
-  })
+    const newProject = await createNewProject();
+    await loadProjects(newProject.id);
+  });
 
   document.getElementById('toggle-hidden').addEventListener('click', () => {
-    showHiddenProjects = !showHiddenProjects
-    loadProjects(currentProject?.id)
-  })
-})
+    showHiddenProjects = !showHiddenProjects;
+    loadProjects(currentProject?.id);
+  });
+});
 
 async function ensureFolder(folderName) {
   const results = await bookmarks.search({ title: folderName });
-  const existing = results.find(b => !b.url);
+  const existing = results.find((b) => !b.url);
 
   if (existing) return existing.id;
 
@@ -69,7 +69,7 @@ async function loadProjects(selectProjectId = null) {
     sectionBlock.appendChild(list);
 
     const projects = await bookmarks.getChildren(section.id);
-    const visibleProjects = projects.filter(p => showHiddenProjects);
+    const visibleProjects = projects.filter((p) => showHiddenProjects);
 
     for (const project of visibleProjects) {
       const li = document.createElement('li');
@@ -80,7 +80,7 @@ async function loadProjects(selectProjectId = null) {
         currentProject = {
           id: project.id,
           bookmarkId: project.id,
-          name: project.title
+          name: project.title,
         };
         await renderProjectDetails(currentProject);
       });
@@ -92,7 +92,7 @@ async function loadProjects(selectProjectId = null) {
         await renderProjectDetails({
           id: project.id,
           bookmarkId: project.id,
-          name: project.title
+          name: project.title,
         });
       }
     }
@@ -103,12 +103,12 @@ async function loadProjects(selectProjectId = null) {
   if (!projectSelected) {
     for (const section of sections) {
       const projects = await bookmarks.getChildren(section.id);
-      const visibleProjects = projects.filter(p => showHiddenProjects);
+      const visibleProjects = projects.filter((p) => showHiddenProjects);
       if (visibleProjects.length > 0) {
         await renderProjectDetails({
           id: visibleProjects[0].id,
           bookmarkId: visibleProjects[0].id,
-          name: visibleProjects[0].title
+          name: visibleProjects[0].title,
         });
         break;
       }
@@ -116,79 +116,83 @@ async function loadProjects(selectProjectId = null) {
   }
 }
 
-
 async function createNewProject() {
-  const rootId = await ensureFolder(PROJECTS_FOLDER_NAME)
-  const title = NEW_PROJECT_DEFAULTS.name
-  const project = await bookmarks.create({ parentId: rootId, title })
-  await bookmarks.create({ parentId: project.id, title: NEW_PROJECT_DEFAULTS.resourceName })
-  await saveProjectNote(project.id, NEW_PROJECT_DEFAULTS.note)
-  return { id: project.id, bookmarkId: project.id, name: title }
+  const rootId = await ensureFolder(PROJECTS_FOLDER_NAME);
+  const title = NEW_PROJECT_DEFAULTS.name;
+  const project = await bookmarks.create({ parentId: rootId, title });
+  await bookmarks.create({
+    parentId: project.id,
+    title: NEW_PROJECT_DEFAULTS.resourceName,
+  });
+  await saveProjectNote(project.id, NEW_PROJECT_DEFAULTS.note);
+  return { id: project.id, bookmarkId: project.id, name: title };
 }
 
 async function bookmarkExists(bookmarkId) {
   try {
-    const [bookmark] = await bookmarks.get(bookmarkId)
-    return !!bookmark
+    const [bookmark] = await bookmarks.get(bookmarkId);
+    return !!bookmark;
   } catch {
-    return false
+    return false;
   }
 }
 
 async function renderProjectDetails(project) {
-  const exists = await bookmarkExists(project.bookmarkId)
+  const exists = await bookmarkExists(project.bookmarkId);
   if (!exists) {
-    console.warn(`Project with ID ${project.bookmarkId} no longer exists.`)
-    await storage.remove('lastOpenedProjectId', 'local')
-    return
+    console.warn(`Project with ID ${project.bookmarkId} no longer exists.`);
+    await storage.remove('lastOpenedProjectId', 'local');
+    return;
   }
 
-  await storage.set({ lastOpenedProjectId: project.id }, 'local')
+  await storage.set({ lastOpenedProjectId: project.id }, 'local');
 
-  const container = document.getElementById('project-details')
-  container.innerHTML = ''
+  const container = document.getElementById('project-details');
+  container.innerHTML = '';
 
-  const resources = await bookmarks.getChildren(project.bookmarkId)
-  const note = await getProjectNote(project.id)
+  const resources = await bookmarks.getChildren(project.bookmarkId);
+  const note = await getProjectNote(project.id);
 
-  const { clone, title, notes, resourcesEl, footer } =
-    fetchTemplateParts('project-details-template', {
+  const { clone, title, notes, resourcesEl, footer } = fetchTemplateParts(
+    'project-details-template',
+    {
       title: '.project-title',
       notes: '.project-notes',
       resourcesEl: '.project-resources',
-      footer: '.project-footer'
-    })
+      footer: '.project-footer',
+    }
+  );
 
   const titleEl = createInlineEditableElement(
     'h2',
     project.name,
     'project-title clickable',
-    async val => {
-      const newName = val.trim()
+    async (val) => {
+      const newName = val.trim();
       const updated = await bookmarks.update(project.bookmarkId, {
-        title: newName
-      })
-      project.name = updated.title
-      await loadProjects(updated.id)
+        title: newName,
+      });
+      project.name = updated.title;
+      await loadProjects(updated.id);
     }
-  )
-  title.replaceWith(titleEl)
+  );
+  title.replaceWith(titleEl);
 
   const noteEl = createInlineEditableElement(
     'div',
     note,
     'clickable project-note',
-    async val => {
-      await saveProjectNote(project.id, val)
-      await renderProjectDetails(project)
+    async (val) => {
+      await saveProjectNote(project.id, val);
+      await renderProjectDetails(project);
     },
     { multiline: true }
-  )
-  notes.appendChild(noteEl)
+  );
+  notes.appendChild(noteEl);
 
   for (const res of resources) {
-    const block = await makeResourceBlock(res, project)
-    resourcesEl.appendChild(block)
+    const block = await makeResourceBlock(res, project);
+    resourcesEl.appendChild(block);
   }
 
   resourcesEl.addEventListener('dragover', (e) => {
@@ -196,35 +200,36 @@ async function renderProjectDetails(project) {
     const afterElement = getDragAfterElement(resourcesEl, e.clientY);
     const dragging = document.querySelector('.dragging');
     if (!dragging) return;
-  
+
     if (!afterElement) {
       resourcesEl.appendChild(dragging);
     } else {
       resourcesEl.insertBefore(dragging, afterElement);
     }
   });
-  
+
   resourcesEl.addEventListener('drop', async () => {
     const dragging = document.querySelector('.dragging');
     if (!dragging) return;
-  
+
     const draggedId = dragging.dataset.resourceId;
-    const siblingIds = [...resourcesEl.children].map(el => el.dataset.resourceId);
-  
+    const siblingIds = [...resourcesEl.children].map(
+      (el) => el.dataset.resourceId
+    );
+
     for (let i = 0; i < siblingIds.length; i++) {
       if (siblingIds[i] === draggedId) {
         await bookmarks.move(draggedId, { index: i });
       }
     }
-  
+
     dragging.classList.remove('dragging');
   });
-  
 
-  footer.appendChild(createAddResourceButton(project))
-  footer.appendChild(createDeleteProjectIcon(project))
+  footer.appendChild(createAddResourceButton(project));
+  footer.appendChild(createDeleteProjectIcon(project));
 
-  container.appendChild(clone)
+  container.appendChild(clone);
 }
 
 async function makeResourceBlock(resource, project) {
@@ -235,28 +240,28 @@ async function makeResourceBlock(resource, project) {
       openIcon: '.action-open-all',
       toggleIcon: '.action-toggle',
       deleteIcon: '.resource-delete-icon',
-      container: '.resource-container'
-    })
+      container: '.resource-container',
+    });
 
-  title.textContent = resource.title
+  title.textContent = resource.title;
   title.addEventListener('click', () =>
-    enableInlineEditing(title, resource.title, async val => {
-      await bookmarks.update(resource.id, { title: val })
-      await renderProjectDetails(project)
+    enableInlineEditing(title, resource.title, async (val) => {
+      await bookmarks.update(resource.id, { title: val });
+      await renderProjectDetails(project);
     })
-  )
+  );
 
   addIcon.addEventListener('click', async () => {
-    const { url, title } = await getCurrentTab()
-    await bookmarks.create({ parentId: resource.id, url, title })
-    await renderProjectDetails(project)
-  })
+    const { url, title } = await getCurrentTab();
+    await bookmarks.create({ parentId: resource.id, url, title });
+    await renderProjectDetails(project);
+  });
 
   openIcon.addEventListener('click', async () => {
-    const bookmarksList = await bookmarks.getChildren(resource.id)
-    const urls = bookmarksList.filter(bm => bm.url).map(bm => bm.url)
-    if (urls.length) chrome.windows.create({ url: urls, focused: true })
-  })
+    const bookmarksList = await bookmarks.getChildren(resource.id);
+    const urls = bookmarksList.filter((bm) => bm.url).map((bm) => bm.url);
+    if (urls.length) chrome.windows.create({ url: urls, focused: true });
+  });
 
   toggleIcon.addEventListener('click', () => {
     container.classList.toggle('hidden');
@@ -264,16 +269,16 @@ async function makeResourceBlock(resource, project) {
     toggleIcon.classList.toggle('fa-expand');
   });
 
-  const bookmarksList = await bookmarks.getChildren(resource.id)
-  bookmarksList.forEach(bm => {
-    if (bm.url) container.appendChild(renderBookmarkItem(bm))
-  })
+  const bookmarksList = await bookmarks.getChildren(resource.id);
+  bookmarksList.forEach((bm) => {
+    if (bm.url) container.appendChild(renderBookmarkItem(bm));
+  });
 
   deleteIcon.addEventListener('click', async () => {
-    if (!confirm(`Delete the resource group "${resource.title}"?`)) return
-    await bookmarks.removeTree(resource.id)
-    await renderProjectDetails(project)
-  })
+    if (!confirm(`Delete the resource group "${resource.title}"?`)) return;
+    await bookmarks.removeTree(resource.id);
+    await renderProjectDetails(project);
+  });
 
   const resourceEl = clone.firstElementChild;
   resourceEl.draggable = true;
@@ -284,12 +289,12 @@ async function makeResourceBlock(resource, project) {
     e.dataTransfer.effectAllowed = 'move';
     resourceEl.classList.add('dragging');
   });
-  
+
   resourceEl.addEventListener('dragend', () => {
     resourceEl.classList.remove('dragging');
   });
-    
-  return clone.firstElementChild
+
+  return clone.firstElementChild;
 }
 
 function renderBookmarkItem(bookmark) {
@@ -299,114 +304,114 @@ function renderBookmarkItem(bookmark) {
       link: '.bookmark-title',
       urlText: '.bookmark-url',
       editIcon: '.bookmark-edit-icon',
-      deleteIcon: '.bookmark-delete-icon'
-    })
+      deleteIcon: '.bookmark-delete-icon',
+    });
 
   if (bookmark.url.startsWith('chrome://')) {
-    icon.classList.remove('fa-link')
-    icon.classList.add('fa-cog')
+    icon.classList.remove('fa-link');
+    icon.classList.add('fa-cog');
   } else {
-    const f = document.createElement('img')
+    const f = document.createElement('img');
     f.src = favicon.get(bookmark.url);
-    f.alt = 'favicon'
-    f.className = 'bookmark-favicon'
+    f.alt = 'favicon';
+    f.className = 'bookmark-favicon';
     f.onload = () => {
-      icon.replaceWith(f)
-    }
+      icon.replaceWith(f);
+    };
   }
 
-  link.href = bookmark.url
-  link.textContent = bookmark.title
-  urlText.textContent = bookmark.url
+  link.href = bookmark.url;
+  link.textContent = bookmark.title;
+  urlText.textContent = bookmark.url;
 
   editIcon.addEventListener('click', () => {
-    enableInlineEditing(link, bookmark.title, async val => {
-      await bookmarks.update(bookmark.id, { title: val })
-      await renderProjectDetails(currentProject)
-    })
-  })
+    enableInlineEditing(link, bookmark.title, async (val) => {
+      await bookmarks.update(bookmark.id, { title: val });
+      await renderProjectDetails(currentProject);
+    });
+  });
 
   deleteIcon.addEventListener('click', async () => {
-    if (!confirm(`Delete bookmark "${bookmark.title}"?`)) return
-    await bookmarks.remove(bookmark.id)
-    await renderProjectDetails(currentProject)
-  })
+    if (!confirm(`Delete bookmark "${bookmark.title}"?`)) return;
+    await bookmarks.remove(bookmark.id);
+    await renderProjectDetails(currentProject);
+  });
 
-  return clone.firstElementChild
+  return clone.firstElementChild;
 }
 
 function createAddResourceButton(project) {
-  const block = document.createElement('div')
-  block.className = 'add-resource-block'
-  block.innerHTML = `<i class="fa fa-plus"></i><span>Add Resource</span>`
+  const block = document.createElement('div');
+  block.className = 'add-resource-block';
+  block.innerHTML = `<i class="fa fa-plus"></i><span>Add Resource</span>`;
 
   block.addEventListener('click', async () => {
-    if (!project?.bookmarkId) return
+    if (!project?.bookmarkId) return;
     await bookmarks.create({
       parentId: project.bookmarkId,
-      title: 'New Resource'
-    })
-    await renderProjectDetails(project)
-  })
+      title: 'New Resource',
+    });
+    await renderProjectDetails(project);
+  });
 
-  return block
+  return block;
 }
 
 function createDeleteProjectIcon(project) {
-  const icon = document.createElement('i')
-  icon.title = 'Delete this project'
-  icon.className = 'fa fa-trash-o project-delete-icon'
+  const icon = document.createElement('i');
+  icon.title = 'Delete this project';
+  icon.className = 'fa fa-trash-o project-delete-icon';
 
   icon.addEventListener('click', async () => {
-    if (!confirm(`Delete project "${project.name}"?`)) return
+    if (!confirm(`Delete project "${project.name}"?`)) return;
 
     try {
-      await bookmarks.removeTree(project.bookmarkId)
-      await storage.remove(project.bookmarkId, 'sync')
+      await bookmarks.removeTree(project.bookmarkId);
+      await storage.remove(project.bookmarkId, 'sync');
     } catch (error) {
       console.warn(
         `Failed to delete project "${project.name}" with ID ${project.bookmarkId}:`,
         error
-      )
+      );
     }
 
-    currentProject = null
-    document.getElementById('project-details').innerHTML = ''
-    loadProjects()
-  })
+    currentProject = null;
+    document.getElementById('project-details').innerHTML = '';
+    loadProjects();
+  });
 
-  return icon
+  return icon;
 }
 
 function enableInlineEditing(el, currentValue, onSave, options = {}) {
-  const { multiline = false, className = 'project-title-input' } = options
+  const { multiline = false, className = 'project-title-input' } = options;
 
   const input = multiline
     ? document.createElement('textarea')
-    : document.createElement('input')
-  if (!multiline) input.type = 'text'
+    : document.createElement('input');
+  if (!multiline) input.type = 'text';
 
-  input.value = currentValue
-  input.className = className
+  input.value = currentValue;
+  input.className = className;
 
   const finishEdit = () => {
-    const val = input.value.trim()
-    val && val !== currentValue ? onSave(val) : revert()
-  }
+    const val = input.value.trim();
+    val && val !== currentValue ? onSave(val) : revert();
+  };
 
   const revert = () => {
-    el.textContent = currentValue
-    input.replaceWith(el)
-  }
+    el.textContent = currentValue;
+    input.replaceWith(el);
+  };
 
-  input.addEventListener('blur', finishEdit)
-  input.addEventListener('keydown', e => {
-    if (!multiline && e.key === 'Enter') input.blur()
-    if (e.key === 'Escape') revert()
-  })
+  input.addEventListener('blur', finishEdit);
+  input.addEventListener('keydown', (e) => {
+    if (!multiline && e.key === 'Enter') input.blur();
+    if (e.key === 'Escape') revert();
+  });
 
-  el.replaceWith(input)
-  input.focus()
+  el.replaceWith(input);
+  input.focus();
 }
 
 function createInlineEditableElement(
@@ -416,63 +421,67 @@ function createInlineEditableElement(
   onSave,
   options = {}
 ) {
-  const el = document.createElement(tag)
-  el.className = className
-  el.textContent = text
-  el.style.whiteSpace = 'pre-wrap'
+  const el = document.createElement(tag);
+  el.className = className;
+  el.textContent = text;
+  el.style.whiteSpace = 'pre-wrap';
   el.addEventListener('click', () =>
     enableInlineEditing(el, text, onSave, options)
-  )
-  return el
+  );
+  return el;
 }
 
 function getCurrentTab() {
-  return new Promise(resolve =>
+  return new Promise((resolve) =>
     chrome.tabs.query({ active: true, currentWindow: true }, ([tab]) =>
       resolve({ url: tab.url, title: tab.title })
     )
-  )
+  );
 }
 
 function fetchTemplateParts(templateId, selectors = {}) {
-  const template = document.getElementById(templateId)
-  if (!template) throw new Error(`Template #${templateId} not found`)
-  const clone = template.content.cloneNode(true)
-  const parts = {}
+  const template = document.getElementById(templateId);
+  if (!template) throw new Error(`Template #${templateId} not found`);
+  const clone = template.content.cloneNode(true);
+  const parts = {};
   for (const [key, selector] of Object.entries(selectors)) {
-    const el = clone.querySelector(selector)
+    const el = clone.querySelector(selector);
     if (!el)
       console.warn(
         `Selector "${selector}" not found in template "${templateId}"`
-      )
-    parts[key] = el
+      );
+    parts[key] = el;
   }
-  return { clone, ...parts }
+  return { clone, ...parts };
 }
 
 function saveProjectNote(id, note) {
-  return storage.set({ [id]: { note } })
+  return storage.set({ [id]: { note } });
 }
 
 async function getProjectNote(id) {
-  const result = await storage.get([id])
-  return result[id]?.note || ''
+  const result = await storage.get([id]);
+  return result[id]?.note || '';
 }
 
 function getDragAfterElement(container, y) {
-  const draggableElements = [...container.querySelectorAll('[draggable]:not(.dragging)')];
+  const draggableElements = [
+    ...container.querySelectorAll('[draggable]:not(.dragging)'),
+  ];
 
-  return draggableElements.reduce((closest, child) => {
-    const box = child.getBoundingClientRect();
-    const offset = y - box.top - box.height / 2;
-    if (offset < 0 && offset > closest.offset) {
-      return { offset, element: child };
-    } else {
-      return closest;
-    }
-  }, { offset: Number.NEGATIVE_INFINITY }).element;
+  return draggableElements.reduce(
+    (closest, child) => {
+      const box = child.getBoundingClientRect();
+      const offset = y - box.top - box.height / 2;
+      if (offset < 0 && offset > closest.offset) {
+        return { offset, element: child };
+      } else {
+        return closest;
+      }
+    },
+    { offset: Number.NEGATIVE_INFINITY }
+  ).element;
 }
-
 
 function createSection(name) {
   console.log(`createSection(${name}) - stub`);
