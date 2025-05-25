@@ -279,7 +279,8 @@ body {
 }
 
 /* Title */
-.bookmark-title-row {}
+.bookmark-title-row {
+}
 
 .bookmark-title {
   color: #000;
@@ -293,7 +294,7 @@ body {
 /* URL */
 .bookmark-url {
   font-size: 0.85em;
-  color: #A0A0A0;
+  color: #a0a0a0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -323,12 +324,11 @@ body {
   color: #e00;
 }
 
-
 /* ------------------------------
    Badges
 ------------------------------ */
 .badge {
-  border-radius: .25rem;
+  border-radius: 0.25rem;
   background-color: #1f2937;
   color: #f3f4f6;
 }
@@ -337,7 +337,6 @@ body {
   background-color: #dbeafe;
   color: #1e40af;
 }
-
 
 .dragging {
   opacity: 0.5;
@@ -352,6 +351,10 @@ body {
 ------------------------------ */
 .project-section {
   margin-bottom: 16px;
+}
+
+.project-section.hidden-section {
+  display: none;
 }
 
 .project-section .section-title {

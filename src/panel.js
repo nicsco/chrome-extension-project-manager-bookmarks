@@ -81,7 +81,11 @@ async function loadProjects(selectProjectId = null) {
   // Step 1: Load "active" and "archive"
   for (const [sectionName, sectionId] of managedSections) {
     const sectionBlock = document.createElement('div');
-    sectionBlock.className = 'project-section';
+    sectionBlock.className = `project-section project-section-${sectionName}`;
+
+    if (!showHiddenProjects && sectionName !== 'active') {
+      sectionBlock.classList.add('hidden-section');
+    }
 
     const heading = document.createElement('h3');
     heading.textContent = sectionName;
@@ -93,9 +97,7 @@ async function loadProjects(selectProjectId = null) {
     sectionBlock.appendChild(list);
 
     const projects = await bookmarks.getChildren(sectionId);
-    const visibleProjects = projects.filter((p) => showHiddenProjects);
-
-    for (const project of visibleProjects) {
+    for (const project of projects) {
       const li = document.createElement('li');
       li.textContent = project.title;
       li.dataset.projectId = project.id;
