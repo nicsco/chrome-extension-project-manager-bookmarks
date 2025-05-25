@@ -166,8 +166,19 @@ async function loadProjects(selectProjectId = null) {
 
 async function createNewProject() {
   const rootId = await ensureFolder(PROJECTS_FOLDER_NAME);
+
+  const sections = await bookmarks.getChildren(rootId);
+  let activeSection = sections.find((s) => s.title === 'active' && !s.url);
+
+  if (!activeSection) {
+    activeSection = await bookmarks.create({
+      parentId: rootId,
+      title: 'active',
+    });
+  }
+
   const title = NEW_PROJECT_DEFAULTS.name;
-  const project = await bookmarks.create({ parentId: rootId, title });
+  const project = await bookmarks.create({ parentId: activeSection.id, title });
   await bookmarks.create({
     parentId: project.id,
     title: NEW_PROJECT_DEFAULTS.resourceName,
