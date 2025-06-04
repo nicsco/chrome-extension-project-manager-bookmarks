@@ -79,7 +79,7 @@ export const favicon = {
   }
 }
 
-export const storage = {
+const storage = {
   get: (keys, area = 'sync') =>
     new Promise((resolve, reject) =>
       chrome.storage[area].get(keys, result =>
@@ -102,4 +102,16 @@ export const storage = {
         chrome.runtime.lastError ? reject(chrome.runtime.lastError) : resolve()
       )
     )
+}
+
+export const localStorage = {
+  get: (keys) => storage.get(keys, 'local'),
+  set: (items) => storage.set(items, 'local'),
+  remove: (keys) => storage.remove(keys, 'local')
+}
+
+export const syncStorage = {
+  get: (keys) => storage.get(keys, 'sync'),
+  set: (items) => storage.set(items, 'sync'),
+  remove: (keys) => storage.remove(keys, 'sync')
 }

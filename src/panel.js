@@ -1,5 +1,5 @@
 // panel.js
-import { bookmarks, favicon, storage } from './chrome-api.js';
+import { bookmarks, favicon, syncStorage, localStorage } from './chrome-api.js';
 import { notes as notesApi } from './notes.js';
 
 const PROJECTS_FOLDER_NAME = 'MyProjects';
@@ -9,13 +9,22 @@ const NEW_PROJECT_DEFAULTS = {
   resourceName: 'This is a resource block!',
 };
 
+const dom = {
+  projectDetails: document.querySelector('#project-details'),
+  projectTitle: document.querySelector('#project-title'),
+  projectNotes: document.querySelector('#project-notes'),
+  projectFooter: document.querySelector('#project-footer'),
+  projectResources: document.querySelector('#project-resources'),
+};
+
+
 let currentProject = null;
 let showHiddenProjects = true;
 
 document.addEventListener('DOMContentLoaded', async () => {
   await ensureProjectStructure(PROJECTS_FOLDER_NAME);
 
-  const result = await storage.get(['lastOpenedProjectId'], 'local');
+  const result = await localStorage.get(['lastOpenedProjectId']);
   const lastId = result.lastOpenedProjectId;
   await loadProjects(lastId);
 
@@ -28,6 +37,9 @@ document.addEventListener('DOMContentLoaded', async () => {
     showHiddenProjects = !showHiddenProjects;
     loadProjects(currentProject?.id);
   });
+
+  dom.projectTitle.addEventListener('click', () => inlineEditProjectTitle());
+  dom.projectNotes.addEventListener('click', () => inlineEditProjectNotes());
 });
 
 async function ensureProjectStructure(folderName) {
@@ -196,54 +208,25 @@ async function renderProjectDetails(project) {
   const exists = await bookmarkExists(project.bookmarkId);
   if (!exists) {
     console.warn(`Project with ID ${project.bookmarkId} no longer exists.`);
-    await storage.remove('lastOpenedProjectId', 'local');
+    await localStorage.remove('lastOpenedProjectId');
     return;
   }
 
-  await storage.set({ lastOpenedProjectId: project.id }, 'local');
-
-  const container = document.getElementById('project-details');
-  container.innerHTML = '';
+  await localStorage.set({ lastOpenedProjectId: project.id });
 
   const resources = await bookmarks.getChildren(project.bookmarkId);
   const note = await getProjectNote(project.id);
 
-  const { clone, title, notes, resourcesEl, footer } = fetchTemplateParts(
-    'project-details-template',
-    {
-      title: '.project-title',
-      notes: '.project-notes',
-      resourcesEl: '.project-resources',
-      footer: '.project-footer',
-    }
-  );
+  dom.projectDetails.dataset.bookmarkId = project.bookmarkId;
+  dom.projectTitle.textContent = project.name;
+  dom.projectNotes.textContent = note;
 
-  const titleEl = createInlineEditableElement(
-    'h2',
-    project.name,
-    'project-title clickable',
-    async (val) => {
-      const newName = val.trim();
-      const updated = await bookmarks.update(project.bookmarkId, {
-        title: newName,
-      });
-      project.name = updated.title;
-      await loadProjects(updated.id);
-    }
-  );
-  title.replaceWith(titleEl);
+  dom.projectFooter.innerHTML = '';
+  dom.projectFooter.appendChild(createAddResourceButton(project));
+  dom.projectFooter.appendChild(createDeleteProjectIcon(project));
 
-  const noteEl = createInlineEditableElement(
-    'div',
-    note,
-    'clickable project-note',
-    async (val) => {
-      notesApi.save(project.id, val);
-      await renderProjectDetails(project);
-    },
-    { multiline: true }
-  );
-  notes.appendChild(noteEl);
+  dom.projectResources.innerHTML = '<div></div>';
+  const resourcesEl = dom.projectResources.firstElementChild;
 
   for (const res of resources) {
     const block = await makeResourceBlock(res, project);
@@ -280,11 +263,6 @@ async function renderProjectDetails(project) {
 
     dragging.classList.remove('dragging');
   });
-
-  footer.appendChild(createAddResourceButton(project));
-  footer.appendChild(createDeleteProjectIcon(project));
-
-  container.appendChild(clone);
 }
 
 async function makeResourceBlock(resource, project) {
@@ -422,7 +400,7 @@ function createDeleteProjectIcon(project) {
 
     try {
       await bookmarks.removeTree(project.bookmarkId);
-      await storage.remove(project.bookmarkId, 'sync');
+      await syncStorage.remove(project.bookmarkId);
     } catch (error) {
       console.warn(
         `Failed to delete project "${project.name}" with ID ${project.bookmarkId}:`,
@@ -451,7 +429,7 @@ function enableInlineEditing(el, currentValue, onSave, options = {}) {
 
   const finishEdit = () => {
     const val = input.value.trim();
-    val && val !== currentValue ? onSave(val) : revert();
+    val && val !== currentValue ? onSave(val, input) : revert();
   };
 
   const revert = () => {
@@ -469,21 +447,39 @@ function enableInlineEditing(el, currentValue, onSave, options = {}) {
   input.focus();
 }
 
-function createInlineEditableElement(
-  tag,
-  text,
-  className,
-  onSave,
-  options = {}
-) {
-  const el = document.createElement(tag);
-  el.className = className;
-  el.textContent = text;
-  el.style.whiteSpace = 'pre-wrap';
-  el.addEventListener('click', () =>
-    enableInlineEditing(el, text, onSave, options)
+function inlineEditProjectTitle(){
+  const el = dom.projectTitle;
+  const text = el.textContent;
+  const bookmarkId = dom.projectDetails.dataset.bookmarkId
+
+  enableInlineEditing(
+    el,
+    text, 
+    async (val, input) => {
+      const newName = val.trim();
+      const updated = await bookmarks.update(bookmarkId, {
+        title: newName,
+      });
+      el.textContent = val;
+      input.replaceWith(el);
+    });
+}
+
+function inlineEditProjectNotes(){
+  const el = dom.projectNotes;
+  const text = el.textContent;
+  const bookmarkId = dom.projectDetails.dataset.bookmarkId
+
+  enableInlineEditing(
+    el,
+    text, 
+    async (val, input) => {
+      notesApi.save(bookmarkId, val);
+      el.textContent = val;
+      input.replaceWith(el);
+    },
+    { multiline: true }
   );
-  return el;
 }
 
 function getCurrentTab() {
@@ -511,7 +507,7 @@ function fetchTemplateParts(templateId, selectors = {}) {
 }
 
 async function getProjectNote(id) {
-  const result = await storage.get([id]);
+  const result = await syncStorage.get([id]);
   return result[id]?.note || '';
 }
 

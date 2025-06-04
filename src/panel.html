@@ -9,36 +9,25 @@
 
   <body>
     <div id="container">
-      <!-- Left Pane: Projects List -->
       <div id="left-pane">
         <div id="project-lists"></div>
-
-        <!-- Action Buttons -->
         <div id="project-buttons">
           <button id="add-project">Add Project</button>
           <button id="toggle-hidden">Hide Archive</button>
         </div>
       </div>
 
-      <!-- Right Pane: Project Details -->
       <div id="right-pane">
-        <div id="project-details">
-          <p>Select a project to view details</p>
+        <div id="project-details" data-bookmark-id="">
+          <div class="project-header">
+            <h2 id="project-title">Select a project to view details</h2>
+          </div>
+          <div id="project-notes"></div>
+          <div id="project-resources"></div>
+          <div id="project-footer"></div>
         </div>
       </div>
     </div>
-
-    <!-- Template for project details -->
-    <template id="project-details-template">
-      <div class="project-details-inner">
-        <div class="project-header">
-          <h2 class="project-title"></h2>
-        </div>
-        <div class="project-notes"></div>
-        <div class="project-resources"></div>
-        <div class="project-footer"></div>
-      </div>
-    </template>
 
     <!-- Template for a single bookmark item -->
     <template id="bookmark-template">
